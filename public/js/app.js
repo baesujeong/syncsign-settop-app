@@ -1,7 +1,7 @@
 /* Syncsign 셋탑 앱 — 화면 흐름
    boot → (연결 정보 있음) 송출 / (없음) 연결 대기
    연결 대기 ─CMS에서 코드 입력→ 송출
-   송출 ─우측 상단 롱프레스→ 관리 메뉴
+   송출 ─우측 상단 호버→ ⋯ 버튼 ─클릭→ 관리 메뉴(연결 상태·매장·화면)
         ├ 셋탑 연결 해제 → 확인 → 서버 해제 → 송출 종료 → 연결 대기(앱 유지)
         └ 앱 종료 → 네이티브 종료(연결 정보 유지)
    CMS에서 연결 해제(detachStb) → 같은 applyUnpaired() 경로로 연결 대기 */
@@ -14,8 +14,7 @@
 
   /* CMS 아이콘(mod-panels.js IC) 재사용 */
   const IC = {
-    unlink: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7H7a5 5 0 0 0 0 10h2.5M14.5 17H17a5 5 0 0 0 0-10h-2.5"/><path d="M4 4l16 16"/></svg>',
-    power: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>',
+    dots: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
     alert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
   };
 
@@ -123,42 +122,48 @@
   }
   Api.onRemoteUnpair(() => { if (S.mode === 'playing') applyUnpaired(); });
 
-  /* ═══════════ 롱프레스 → 관리 메뉴 ═══════════
-     우측 상단 HOT_ZONE_PX 영역을 LONG_PRESS_MS 동안 누르면 열린다(마우스·터치 공통). */
+  /* ═══════════ 우측 상단 호버 → 더보기(⋯) 버튼 → 관리 메뉴 ═══════════
+     마우스: HOT_ZONE_PX 영역에 올리면 ⋯ 버튼 노출, 벗어나면 숨김.
+     터치(마우스 없는 기기): 영역을 탭하면 버튼 노출, MORE_HIDE_MS 뒤 자동 숨김. */
   document.documentElement.style.setProperty('--hot-zone', C.HOT_ZONE_PX + 'px');
-  let lp = null;
-  const cancelLp = () => { clearTimeout(lp); lp = null; };
-  hot.addEventListener('pointerdown', e => {
-    if (e.button !== undefined && e.button > 0) return;
-    cancelLp();
-    lp = setTimeout(() => { lp = null; openMenu(); }, C.LONG_PRESS_MS);
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => hot.addEventListener(t, cancelLp));
+  hot.innerHTML = `<button class="more-btn" id="more-btn" aria-label="셋탑 관리" aria-haspopup="menu" aria-expanded="false">${IC.dots}</button>`;
+  const moreBtn = $('#more-btn');
+  let hideT = null;
+  const showMore = () => { clearTimeout(hideT); hot.classList.add('show'); };
+  const hideMore = (delay = 0) => {
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!S.menu) hot.classList.remove('show'); }, delay);
+  };
+  hot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showMore(); });
+  hot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideMore(); });
+  hot.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { showMore(); hideMore(C.MORE_HIDE_MS); } });
   hot.addEventListener('contextmenu', e => e.preventDefault());
+  moreBtn.addEventListener('click', () => { S.menu ? closeMenu() : openMenu(); });
 
   function infoHtml(info) {
     const p = S.pairing;
-    if (!p) return `<div class="mp-title">현재 연결</div><div class="mgr-empty">연결된 화면이 없어요</div>`;
-    const storeName = p.store && p.store.name, panelName = p.panel && p.panel.name;
-    if (!storeName || !panelName) {
-      return `<div class="mgr-title">현재 연결</div>
-        <div class="mgr-empty err">연결 정보를 불러오지 못했어요</div>
-        <button class="mgr-retry" data-act="reload" ${info === 'loading' ? 'disabled' : ''}>${info === 'loading' ? '불러오는 중…' : '다시 불러오기'}</button>`;
-    }
-    return `<div class="mgr-title"><span class="dot" aria-hidden="true"></span>현재 연결</div>
-      <dl class="mgr-kv">
-        <dt>매장</dt><dd title="${esc(storeName)}" data-v="store">${esc(storeName)}</dd>
-        <dt>화면</dt><dd title="${esc(panelName)}" data-v="panel">${esc(panelName)}</dd>
-      </dl>`;
+    const offline = !navigator.onLine;
+    const status = !p ? ['연결 대기', 'wait'] : offline ? ['오프라인', 'off'] : ['연결됨', 'on'];
+    const storeName = p && p.store && p.store.name, panelName = p && p.panel && p.panel.name;
+    const missing = p && (!storeName || !panelName);
+    const val = (v, key) => v ? `<dd title="${esc(v)}" data-v="${key}">${esc(v)}</dd>` : `<dd class="none" data-v="${key}">—</dd>`;
+    return `<dl class="mgr-kv">
+        <dt>연결 상태</dt><dd data-v="status"><span class="st ${status[1]}"><span class="dot" aria-hidden="true"></span>${status[0]}</span></dd>
+        ${missing ? '' : `<dt>매장</dt>${val(storeName, 'store')}<dt>화면</dt>${val(panelName, 'panel')}`}
+      </dl>
+      ${missing ? `<div class="mgr-empty err">매장·화면 정보를 불러오지 못했어요</div>
+        <button class="mgr-retry" data-act="reload" ${info === 'loading' ? 'disabled' : ''}>${info === 'loading' ? '불러오는 중…' : '다시 불러오기'}</button>` : ''}`;
   }
   function drawMenu(info) {
     if (!S.menu) return;
     const p = S.pairing;
-    S.menu.innerHTML = `<div class="menu-pop" role="menu" aria-label="셋탑 관리">
+    /* 연결 정보(회색 박스) → [앱 종료] → [셋탑 연결 해제] 순. 되돌리기 어려운 연결 해제를 맨 아래에 둔다 */
+    S.menu.innerHTML = `<div class="mgr-card" role="dialog" aria-label="셋탑 관리">
       <div class="mgr-info">${infoHtml(info)}</div>
-      <div class="sep"></div>
-      <button class="danger" role="menuitem" data-act="unpair" ${p ? '' : 'disabled aria-disabled="true"'}>${IC.unlink}셋탑 연결 해제</button>
-      <button role="menuitem" data-act="exit">${IC.power}앱 종료</button>
+      <div class="mgr-actions">
+        <button class="mgr-btn" data-act="exit">앱 종료</button>
+        <button class="mgr-btn danger" data-act="unpair" ${p ? '' : 'disabled aria-disabled="true"'}>셋탑 연결 해제</button>
+      </div>
     </div>`;
   }
   function openMenu() {
@@ -168,15 +173,21 @@
     drawMenu();
     S.menu.addEventListener('click', onMenuClick);
     S.menu.addEventListener('pointermove', bumpIdle);
+    showMore(); moreBtn.setAttribute('aria-expanded', 'true');
     bumpIdle();
   }
   function closeMenu() {
     if (!S.menu) return;
     clearTimeout(S.menuIdle); S.menu.remove(); S.menu = null;
+    moreBtn.setAttribute('aria-expanded', 'false');
+    if (!hot.matches(':hover')) hideMore();
   }
+  /* 네트워크 상태가 바뀌면 열린 메뉴의 연결 상태를 갱신 */
+  addEventListener('online', () => drawMenu());
+  addEventListener('offline', () => drawMenu());
   function bumpIdle() { clearTimeout(S.menuIdle); S.menuIdle = setTimeout(closeMenu, C.MENU_IDLE_MS); }
   document.addEventListener('pointerdown', e => {
-    if (S.menu && !S.menu.contains(e.target) && !S.dialog) closeMenu();
+    if (S.menu && !S.menu.contains(e.target) && !moreBtn.contains(e.target) && !S.dialog) closeMenu();
   }, true);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -271,7 +282,7 @@
         <button data-dev="fail" ${m === 'playing' ? '' : 'disabled'}>다음 연결 해제 실패시키기</button>
         <button data-dev="drop" ${m === 'playing' && S.pairing ? '' : 'disabled'}>연결 정보 누락</button>
         <button data-dev="codefail" ${m === 'playing' ? '' : 'disabled'}>다음 코드 발급 실패시키기</button>
-        <div class="mp-title">롱프레스: 우측 상단 ${C.LONG_PRESS_MS / 1000}초</div>
+        <div class="mp-title">관리 메뉴: 우측 상단에 마우스를 올리고 ⋯ 클릭</div>
       </div>` : ''}`;
   }
   function onDevClick(e) {

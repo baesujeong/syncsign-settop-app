@@ -34,7 +34,9 @@ const URL = `http://127.0.0.1:${PORT}/`;
 const mode = () => page.evaluate(() => window.__settop.mode);
 const waitMode = (m, t = 4000) => page.waitForFunction(x => window.__settop.mode === x, { timeout: t }, m);
 const stored = () => page.evaluate(() => localStorage.getItem('settop.pairing'));
-const press = async ms => { await page.mouse.move(page.viewport().width - 20, 20); await page.mouse.down(); await sleep(ms); await page.mouse.up(); };
+const moreVisible = () => page.$eval('#more-btn', b => getComputedStyle(b).opacity === '1' && getComputedStyle(b).pointerEvents !== 'none');
+/* 우측 상단에 마우스를 올려 ⋯ 버튼을 띄운 뒤 클릭 */
+const openMenu = async () => { await page.mouse.move(page.viewport().width - 30, 30); await sleep(250); await page.click('#more-btn'); await page.waitForSelector('.mgr'); };
 const menuText = () => page.$eval('.mgr', e => e.innerText).catch(() => null);
 const devClick = async act => { await page.click('[data-dev="toggle"]'); await page.click(`[data-dev="${act}"]`); };
 const waitingSnapshot = () => page.$eval('.wait', e => ({ label: e.querySelector('.wait-label').textContent, guide: e.querySelector('.wait-guide').textContent, cells: e.querySelectorAll('.wait-code span').length }));
@@ -49,9 +51,9 @@ try {
   const waitInitial = await waitingSnapshot();
   await page.screenshot({ path: path.join(SHOTS, '01-waiting.png') });
 
-  /* 3) 연결 대기에서 롱프레스 → 연결 정보 빈 상태, 연결 해제 비활성 */
-  await press(1700);
-  ok((await menuText())?.includes('연결된 화면이 없어요'), '연결 대기 중 관리 메뉴: 빈 상태 표시');
+  /* 3) 연결 대기에서 메뉴 → 연결 상태 '연결 대기', 연결 해제 비활성 */
+  await openMenu();
+  ok((await menuText())?.includes('연결 대기'), '연결 대기 중 관리 메뉴: 연결 상태 "연결 대기" 표시');
   ok(await page.$eval('[data-act="unpair"]', b => b.disabled), '연결 대기 중 관리 메뉴: 셋탑 연결 해제 비활성(중복 해제 방지)');
   await page.keyboard.press('Escape');
 
@@ -61,19 +63,28 @@ try {
   ok(!!(await page.$('.player .slide.on')), '셋탑 연결 후 콘텐츠 송출');
   await page.screenshot({ path: path.join(SHOTS, '02-playing.png') });
 
-  /* 5) 짧게 누르면 메뉴 안 열림 / 롱프레스면 열림 */
-  await press(400);
-  ok(!(await page.$('.mgr')), '짧게 누르면 관리 메뉴 미노출');
-  await page.mouse.move(960, 540); await page.mouse.down(); await sleep(1700); await page.mouse.up();
-  ok(!(await page.$('.mgr')), '우측 상단 외 영역 롱프레스는 무시');
-  await press(1700);
+  /* 5) 호버 전 숨김 → 우측 상단 호버 시 ⋯ 노출 → 벗어나면 숨김 → 클릭 시 메뉴 */
+  await page.mouse.move(960, 540); await sleep(250);
+  ok(!(await moreVisible()), '평소에는 ⋯ 버튼 숨김');
+  await page.mouse.move(page.viewport().width - 30, 30); await sleep(250);
+  ok(await moreVisible(), '우측 상단 호버 시 ⋯ 버튼 노출');
+  ok(!(await page.$('.mgr')), '호버만으로는 메뉴 미노출');
+  await page.mouse.move(960, 540); await sleep(250);
+  ok(!(await moreVisible()), '영역을 벗어나면 ⋯ 버튼 숨김');
+  await openMenu();
   const mt = await menuText();
-  ok(!!mt, '우측 상단 롱프레스 → 관리 메뉴 노출');
+  ok(!!mt, '⋯ 버튼 클릭 → 관리 메뉴 노출');
+  ok(mt?.includes('연결 상태') && mt?.includes('연결됨'), '연결 상태: 연결됨 표시');
   ok(mt?.includes('올데이디저트 본점') && mt?.includes('메인 메뉴보드'), '연결 정보: 매장명·화면명 표시');
+  await page.mouse.move(960, 540); await sleep(250);
+  ok(await moreVisible(), '메뉴가 열린 동안 ⋯ 버튼 유지');
+  await page.click('#more-btn');
+  ok(!(await page.$('.mgr')), '⋯ 버튼 다시 클릭 시 메뉴 닫힘');
+  await openMenu();
   ok(mt?.includes('셋탑 연결 해제') && mt?.includes('앱 종료'), '관리 기능: 셋탑 연결 해제 / 앱 종료 분리 노출');
   const box = await page.$eval('.mgr', e => { const r = e.getBoundingClientRect(); return { r: innerWidth - r.right, t: r.top, w: r.width }; });
-  ok(box.r === 16 && box.t === 16 && box.w === 300, '관리 메뉴 위치: 우측 상단 16px, 폭 300px');
-  await page.screenshot({ path: path.join(SHOTS, '03-menu.png') });
+  ok(box.r === 16 && box.t === 64 && box.w === 384, '관리 메뉴 위치: ⋯ 버튼 아래 우측 정렬, 폭 384px');
+  await sleep(300); await page.screenshot({ path: path.join(SHOTS, '03-menu.png') });
 
   /* 6) 연결 해제 → 취소 → 연결 유지 */
   await page.click('[data-act="unpair"]');
@@ -85,7 +96,7 @@ try {
 
   /* 7) 연결 해제 실패 → 안내, 송출 유지, 중복 클릭 1회만 처리 */
   await devClick('fail');
-  await press(1700); await page.click('[data-act="unpair"]');
+  await openMenu(); await page.click('[data-act="unpair"]');
   const before = await page.evaluate(() => window.SettopApi.mock.stats.unpair);
   await page.click('[data-ok]'); await page.$eval('[data-ok]', b => b.click()); await page.$eval('[data-ok]', b => b.click());
   await page.waitForSelector('.modal-err:not([hidden])', { timeout: 3000 });
@@ -115,7 +126,7 @@ try {
 
   /* 10) 관리 메뉴 열린 채 CMS 해제 → 메뉴 닫히고 연결 대기 */
   await devClick('pair'); await waitMode('playing');
-  await press(1700); await page.click('[data-act="unpair"]');
+  await openMenu(); await page.click('[data-act="unpair"]');
   await page.evaluate(() => window.SettopApi.mock.remoteUnpair());
   await waitMode('waiting');
   ok(!(await page.$('.modal')) && !(await page.$('.mgr')), '확인창 열린 상태에서 CMS 해제 → 확인창 닫히고 연결 대기');
@@ -124,8 +135,8 @@ try {
   await page.waitForFunction(() => !!window.__settop.code);
   await devClick('pair'); await waitMode('playing');
   await devClick('drop');
-  await press(1700);
-  ok((await menuText())?.includes('연결 정보를 불러오지 못했어요'), '연결 정보 누락 시 오류 상태 표시');
+  await openMenu();
+  ok((await menuText())?.includes('매장·화면 정보를 불러오지 못했어요'), '연결 정보 누락 시 오류 상태 표시');
   await page.click('[data-act="reload"]');
   await page.waitForFunction(() => document.querySelector('.mgr dd[data-v="store"]'), { timeout: 3000 });
   ok((await menuText())?.includes('올데이디저트 본점'), '다시 불러오기로 연결 정보 복구');
@@ -136,7 +147,7 @@ try {
   ok(true, '새로고침 후 연결·송출 유지');
 
   /* 13) 앱 종료 → 종료 화면(프로토타입), 연결 정보 유지 → 다시 실행 시 송출 */
-  await press(1700); await page.click('[data-act="exit"]');
+  await openMenu(); await page.click('[data-act="exit"]');
   ok((await mode()) === 'exited' && !(await page.$('.player')), '앱 종료: 확인 없이 즉시 종료');
   ok(!!(await stored()), '앱 종료는 연결을 해제하지 않음');
   await page.screenshot({ path: path.join(SHOTS, '06-exited.png') });
@@ -149,10 +160,10 @@ try {
 
   /* 15) 1280×720 화면에서도 메뉴·대기 화면 표시 */
   await page.setViewport({ width: 1280, height: 720 });
-  await press(1700);
+  await openMenu();
   const fits = await page.$eval('.mgr', e => e.getBoundingClientRect().right <= innerWidth && e.getBoundingClientRect().bottom <= innerHeight);
   ok(fits, '1280×720: 관리 메뉴 화면 안에 표시');
-  await page.screenshot({ path: path.join(SHOTS, '07-menu-720p.png') });
+  await sleep(300); await page.screenshot({ path: path.join(SHOTS, '07-menu-720p.png') });
 
   /* 16) 파일로 직접 열기(env.js 없음) → 목 모드 동작 */
   const p2 = await browser.newPage();

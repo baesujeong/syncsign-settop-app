@@ -5,13 +5,16 @@
   --tv-text-2:rgba(255,255,255,.66);
   --tv-text-3:rgba(255,255,255,.44);
   --tv-line:rgba(255,255,255,.14);
-  --hot-zone:120px;         /* 우측 상단 롱프레스 영역 크기(config.js HOT_ZONE_PX와 동일) */
+  --hot-zone:120px;         /* 우측 상단 호버 영역 크기(config.js HOT_ZONE_PX로 덮어씀) */
 }
 html,body{overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #screen{position:fixed;inset:0}
 
-/* ─── 롱프레스 영역: 보이지 않는 우측 상단 터치 영역 ─── */
-#hot{position:fixed;top:0;right:0;width:var(--hot-zone);height:var(--hot-zone);z-index:150;touch-action:none}
+/* ─── 우측 상단 호버 영역 + 더보기(⋯) 버튼 — 평소엔 보이지 않고, 영역에 올리면 나타남 ─── */
+#hot{position:fixed;top:0;right:0;width:var(--hot-zone);height:var(--hot-zone);z-index:230}
+.more-btn{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;background:rgba(20,24,34,.72);color:#fff;box-shadow:var(--sh-md);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transform:scale(.92);pointer-events:none;transition:opacity .15s ease,transform .15s ease,background .15s}
+#hot.show .more-btn{opacity:1;transform:none;pointer-events:auto}
+.more-btn:hover,.more-btn[aria-expanded="true"]{background:rgba(20,24,34,.9)}
 body[data-mode="exited"] #hot,body[data-mode="boot"] #hot{display:none}
 
 /* ─── 연결 대기 화면 ─── */
@@ -50,20 +53,30 @@ body[data-mode="exited"] #hot,body[data-mode="boot"] #hot{display:none}
 .promo p{margin:0;font-size:2.4vw;font-weight:600}
 .promo p em{font-style:normal;font-size:3.4vw;font-weight:800;margin-left:1vw}
 
-/* ─── 관리 메뉴(롱프레스) — CMS .menu-pop 스타일 재사용 ─── */
-.mgr{position:fixed;top:16px;right:16px;width:300px;z-index:220}
-.mgr-info{padding:8px 12px 12px}
-.mgr-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text-3);letter-spacing:.03em}
-.mgr-title .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
-.mgr-kv{display:grid;grid-template-columns:36px minmax(0,1fr);row-gap:6px;column-gap:10px;margin:10px 0 0}
-.mgr-kv dt{font-size:13px;color:var(--text-3);line-height:21px}
-.mgr-kv dd{margin:0;font-size:14px;font-weight:600;color:var(--text);line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mgr-empty{margin-top:8px;font-size:14px;color:var(--text-2)}
+/* ─── 관리 메뉴(⋯ 버튼 아래) — 연결 정보 박스 + 전체 폭 버튼 2개 ─── */
+.mgr{position:fixed;top:64px;right:16px;width:384px;max-width:calc(100vw - 32px);z-index:220}
+.mgr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-lg);padding:14px;animation:pop .14s ease}
+.mgr-info{background:var(--bg);border-radius:var(--r-lg);padding:16px 20px}
+.mgr-kv{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:14px;column-gap:16px;margin:0}
+.mgr-kv dt{font-size:15px;color:var(--text-2);line-height:22px}
+.mgr-kv dd{margin:0;text-align:right;font-size:15px;font-weight:600;color:var(--text);line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgr-kv dd.none{color:var(--text-3);font-weight:500}
+.st{display:inline-flex;align-items:center;gap:8px}
+.st .dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
+.st.on{color:var(--green)}
+.st.off{color:var(--red)}.st.off .dot{background:var(--red)}
+.st.wait{color:var(--text-2)}.st.wait .dot{background:var(--text-3)}
+.mgr-empty{margin-top:14px;font-size:14px;color:var(--text-2);word-break:keep-all}
 .mgr-empty.err{color:var(--red)}
-.mgr-retry{margin-top:6px;font-size:13px;font-weight:600;color:var(--blue)}
+.mgr-retry{margin-top:6px;font-size:14px;font-weight:600;color:var(--blue)}
 .mgr-retry:disabled{color:var(--text-3)}
-.mgr .menu-pop button svg{color:currentColor}
-.mgr .menu-pop button:not(.danger):not(:disabled) svg{color:var(--text-2)}
+.mgr-actions{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.mgr-btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:var(--r-lg);font-size:17px;font-weight:700;border:1px solid var(--border-2);background:var(--surface);color:var(--text);transition:background .15s,border-color .15s}
+.mgr-btn:hover{background:var(--sunken)}
+.mgr-btn.danger{background:#F8E1DF;border-color:#F8E1DF;color:var(--red)}
+.mgr-btn.danger:hover{background:#F3D3D0;border-color:#F3D3D0}
+.mgr-btn:disabled{opacity:.45;cursor:not-allowed}
+.mgr-btn.danger:disabled:hover{background:#F8E1DF;border-color:#F8E1DF}
 
 /* 연결 해제 확인창 오류 안내 */
 .modal-err{display:flex;gap:6px;margin:0 24px;padding:10px 12px;border-radius:var(--r-md);background:var(--red-bg);color:var(--red);font-size:13px;line-height:1.5;word-break:keep-all}

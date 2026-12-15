@@ -9,8 +9,8 @@
     API_BASE: E.API_BASE || '',
     MOCK,
     CODE_LEN: 6,              // 연결 코드 자릿수 — CMS STB_CODE_LEN과 동일(영문 A-Z·숫자 0-9 혼용)
-    LONG_PRESS_MS: 1500,      // 미확정: 기존 앱의 롱프레스 시간 확인 필요
-    HOT_ZONE_PX: 120,         // 미확정: 기존 앱의 우측 상단 감지 영역 크기 확인 필요 (settop.css --hot-zone과 함께 변경)
+    HOT_ZONE_PX: 120,         // 우측 상단 호버 감지 영역 — 이 안에 마우스를 올리면 ⋯ 버튼 노출
+    MORE_HIDE_MS: 4000,       // 터치 기기에서 탭으로 띄운 ⋯ 버튼이 자동으로 사라지는 시간
     MENU_IDLE_MS: 15000,      // 관리 메뉴 무조작 시 자동 닫힘 — 송출 화면을 오래 가리지 않도록
     SLIDE_MS: 8000,           // 데모 콘텐츠 전환 간격
     CODE_RETRY_MS: 5000,      // 연결 코드 발급 실패 시 재시도 간격
