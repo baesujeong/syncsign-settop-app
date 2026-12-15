@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Syncsign Player</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/settop.css">
+<!-- npm start 시 .env의 공개 설정을 주입. 파일로 직접 열면 없어도 기본값(목 모드)으로 동작 -->
+<script src="env.js"></script>
+</head>
+<body data-mode="boot">
+<main id="screen"></main>
+<!-- 우측 상단 롱프레스 영역(보이지 않음) → 관리 메뉴 -->
+<div id="hot" aria-hidden="true"></div>
+<div id="layer"></div>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/native.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

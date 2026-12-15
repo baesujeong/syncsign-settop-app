@@ -1,0 +1,85 @@
+/* 셋탑 앱 화면 — 연결 대기 / 송출 / 관리 메뉴 / 종료(프로토타입 대체 화면) */
+:root{
+  --tv-bg:#121826;          /* 연결 대기 화면 배경 — 매장 TV에서 눈부심을 줄이는 어두운 톤 */
+  --tv-text:#FFFFFF;
+  --tv-text-2:rgba(255,255,255,.66);
+  --tv-text-3:rgba(255,255,255,.44);
+  --tv-line:rgba(255,255,255,.14);
+  --hot-zone:120px;         /* 우측 상단 롱프레스 영역 크기(config.js HOT_ZONE_PX와 동일) */
+}
+html,body{overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#screen{position:fixed;inset:0}
+
+/* ─── 롱프레스 영역: 보이지 않는 우측 상단 터치 영역 ─── */
+#hot{position:fixed;top:0;right:0;width:var(--hot-zone);height:var(--hot-zone);z-index:150;touch-action:none}
+body[data-mode="exited"] #hot,body[data-mode="boot"] #hot{display:none}
+
+/* ─── 연결 대기 화면 ─── */
+.wait{position:absolute;inset:0;background:var(--tv-bg);color:var(--tv-text);display:flex;flex-direction:column}
+.wait-top{padding:clamp(24px,3.4vw,56px) clamp(28px,3.8vw,64px) 0}
+.wait-top img{height:clamp(22px,1.9vw,34px);width:auto;display:block}
+.wait-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2vw,32px);padding:0 24px;text-align:center}
+.wait-label{font-size:clamp(15px,1.35vw,24px);font-weight:600;color:var(--tv-text-2)}
+.wait-code{display:flex;gap:clamp(8px,.9vw,16px)}
+.wait-code span{display:flex;align-items:center;justify-content:center;width:clamp(52px,6.2vw,112px);height:clamp(68px,8vw,144px);border:1px solid var(--tv-line);border-radius:clamp(10px,.9vw,16px);background:rgba(255,255,255,.05);font-size:clamp(34px,4.6vw,84px);font-weight:700;font-variant-numeric:tabular-nums;font-family:"SF Mono",ui-monospace,Menlo,Consolas,var(--font)}
+.wait-code.loading span{color:transparent;background:rgba(255,255,255,.04)}
+.wait-guide{font-size:clamp(15px,1.25vw,22px);color:var(--tv-text-2);word-break:keep-all}
+.wait-guide b{color:var(--tv-text);font-weight:600}
+.wait-status{display:flex;align-items:center;gap:10px;font-size:clamp(13px,1vw,18px);color:var(--tv-text-3)}
+.wait-status .spinner{border-color:rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.7)}
+.wait-status.err{color:#F2B8B4}
+.wait-foot{display:flex;justify-content:space-between;padding:0 clamp(28px,3.8vw,64px) clamp(20px,2.6vw,44px);font-size:clamp(13px,.9vw,16px);color:var(--tv-text-3)}
+
+/* ─── 송출 화면(데모 콘텐츠: 메뉴보드) — 실제 콘텐츠는 서버 편성 데이터로 교체 ─── */
+.player{position:absolute;inset:0;background:#000}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+.slide.on{opacity:1}
+.mb{background:#F6EFE4;color:#3A2A1F;display:flex;flex-direction:column;padding:4.2vw 5vw}
+.mb-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:.18vw solid #3A2A1F;padding-bottom:1.6vw}
+.mb-head h1{margin:0;font-size:4.2vw;letter-spacing:.02em;font-weight:800}
+.mb-head span{font-size:1.5vw;font-weight:600;color:#8A6A52}
+.mb-grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:2.6vw 3vw;padding-top:3vw}
+.mb-item{display:flex;align-items:center;gap:1.6vw}
+.mb-ph{width:9vw;height:9vw;border-radius:50%;flex:none;box-shadow:inset 0 -.6vw 1.2vw rgba(0,0,0,.12)}
+.mb-item b{display:block;font-size:1.9vw;line-height:1.3;font-weight:700}
+.mb-item i{display:block;font-style:normal;font-size:1.7vw;font-weight:600;color:#A0522D;margin-top:.4vw}
+.promo{background:linear-gradient(120deg,#C8374D,#E8667A);color:#fff;display:flex;align-items:center;padding:0 8vw;gap:6vw}
+.promo-ph{width:30vw;height:30vw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFD6DD,#F28C9C 45%,#B8233A);flex:none;box-shadow:0 2vw 4vw rgba(0,0,0,.18)}
+.promo small{display:block;font-size:1.8vw;font-weight:600;opacity:.85}
+.promo h2{margin:.8vw 0 1.6vw;font-size:6vw;line-height:1.1;font-weight:800}
+.promo p{margin:0;font-size:2.4vw;font-weight:600}
+.promo p em{font-style:normal;font-size:3.4vw;font-weight:800;margin-left:1vw}
+
+/* ─── 관리 메뉴(롱프레스) — CMS .menu-pop 스타일 재사용 ─── */
+.mgr{position:fixed;top:16px;right:16px;width:300px;z-index:220}
+.mgr-info{padding:8px 12px 12px}
+.mgr-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text-3);letter-spacing:.03em}
+.mgr-title .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.mgr-kv{display:grid;grid-template-columns:36px minmax(0,1fr);row-gap:6px;column-gap:10px;margin:10px 0 0}
+.mgr-kv dt{font-size:13px;color:var(--text-3);line-height:21px}
+.mgr-kv dd{margin:0;font-size:14px;font-weight:600;color:var(--text);line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgr-empty{margin-top:8px;font-size:14px;color:var(--text-2)}
+.mgr-empty.err{color:var(--red)}
+.mgr-retry{margin-top:6px;font-size:13px;font-weight:600;color:var(--blue)}
+.mgr-retry:disabled{color:var(--text-3)}
+.mgr .menu-pop button svg{color:currentColor}
+.mgr .menu-pop button:not(.danger):not(:disabled) svg{color:var(--text-2)}
+
+/* 연결 해제 확인창 오류 안내 */
+.modal-err{display:flex;gap:6px;margin:0 24px;padding:10px 12px;border-radius:var(--r-md);background:var(--red-bg);color:var(--red);font-size:13px;line-height:1.5;word-break:keep-all}
+.modal-err svg{margin-top:2px}
+
+/* ─── 앱 종료(프로토타입 대체 화면) — 실제 기기에서는 네이티브가 앱을 닫으므로 보이지 않음 ─── */
+.exited{position:absolute;inset:0;background:#000;color:rgba(255,255,255,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:14px}
+.exited .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+.exited .btn:hover{background:rgba(255,255,255,.08)}
+
+/* ─── 프로토타입 컨트롤(목 모드 전용) — 실제 앱 UI 아님 ─── */
+.dev{position:fixed;left:12px;bottom:12px;z-index:400;font-size:13px}
+.dev-tog{height:32px;padding:0 12px;border-radius:99px;background:rgba(20,24,34,.72);color:#fff;font-weight:600;opacity:.55}
+.dev-tog:hover,.dev.open .dev-tog{opacity:1}
+.dev-panel{position:absolute;left:0;bottom:40px;width:240px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:6px}
+.dev-panel .mp-title{font-size:13px;font-weight:700;color:var(--text-3);padding:6px 10px 4px}
+.dev-panel button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:var(--r-md);font-size:13px;font-weight:500}
+.dev-panel button:hover{background:var(--sunken)}
+.dev-panel button:disabled{color:var(--text-3);background:none;cursor:not-allowed}

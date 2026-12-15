@@ -1,0 +1,16 @@
+{
+  "name": "syncsign-settop-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Syncsign 셋탑(플레이어) 앱 프로토타입 — CMS 프로토타입과 분리된 독립 프로젝트",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node tests/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}

@@ -1,0 +1,15 @@
+# 환경변수 — .env.example만 커밋
+.env
+.env.*
+!.env.example
+
+# 의존성 · 빌드 · 테스트 산출물
+node_modules/
+dist/
+tests/shots/
+*.log
+
+# OS · 에디터
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,62 @@
+/* Syncsign 디자인 토큰 — CMS 프로토타입(syncsign-saas-claude/app/styles.css, 2026-12-15 기준)에서 복사.
+   셋탑 앱이 CMS 파일을 직접 참조하지 않도록 필요한 값만 옮겨 둔다. 토큰이 바뀌면 이 파일도 같이 맞춘다.
+   타이포 접근성 기준: UI 텍스트 최소 13px. */
+:root{
+  color-scheme: light;
+  --blue:#3B66F1; --blue-hover:#2E54D4; --blue-50:#EFF4FF; --blue-100:#DBE7FF; --blue-200:#BFD3FF;
+  --bg:#F4F6F9; --surface:#FFFFFF; --sunken:#F8F9FB;
+  --border:#E6E9F0; --border-2:#D8DDE6;
+  --text:#1A2130; --text-2:#5C6577; --text-3:#9AA3B2;
+  --red:#C9544E; --red-bg:#F7EDEC; --green:#3D8168; --green-bg:#EBF2EE;
+  --amber:#A9763B; --amber-bg:#F6F0E5;
+  --sh-sm:0 1px 2px rgba(16,24,40,.06); --sh-md:0 4px 14px rgba(16,24,40,.10); --sh-lg:0 12px 40px rgba(16,24,40,.18);
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg{display:block;flex:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+/* ─── CMS 공통 컴포넌트(버튼·스피너·모달·메뉴·토스트) ─── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border-radius:var(--r-md);font-weight:600;font-size:14px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);transition:background .15s,border-color .15s}
+.btn:hover{background:var(--sunken)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn-danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn-danger:hover{background:#B4463F;border-color:#B4463F}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-danger:disabled,.btn-primary:disabled{opacity:.7}
+
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--blue-100);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+.spinner.inv{border-color:rgba(255,255,255,.45);border-top-color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.44);z-index:200;display:flex;align-items:center;justify-content:center;animation:fade .18s ease}
+.modal{background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--sh-lg);display:flex;flex-direction:column;animation:rise .22s cubic-bezier(.2,.9,.3,1);overflow:hidden}
+.modal-head{padding:20px 24px 14px}
+.modal-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.35;word-break:keep-all}
+.modal-head .sub{font-size:14px;color:var(--text-2);margin-top:12px;word-break:keep-all}
+.modal-foot{display:flex;align-items:center;gap:10px;padding:16px 24px 20px}
+.modal-foot .grow{flex:1}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+.menu-pop{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:6px;animation:pop .14s ease}
+.menu-pop button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border-radius:var(--r-md);font-size:14px;font-weight:500;text-align:left}
+.menu-pop button:hover{background:var(--sunken)}
+.menu-pop button.danger{color:var(--red)}
+.menu-pop button.danger:hover{background:var(--red-bg)}
+.menu-pop button:disabled{color:var(--text-3);cursor:not-allowed;background:none}
+.menu-pop .sep{height:1px;background:var(--border);margin:4px}
+.menu-pop .mp-title{font-size:13px;font-weight:700;color:var(--text-3);padding:8px 12px 4px;letter-spacing:.03em}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+
+.toasts{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:300;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:#242B38;color:#fff;font-size:14px;font-weight:500;padding:12px 18px;border-radius:99px;box-shadow:var(--sh-lg);animation:toastin .25s cubic-bezier(.2,.9,.3,1)}
+.toast.out{opacity:0;transform:translateY(8px);transition:all .3s}
+@keyframes toastin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
