@@ -38,6 +38,7 @@ const TYPES = {
   '.jpg': 'image/jpeg',
   '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 
 const server = http.createServer((req, res) => {

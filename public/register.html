@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SyncSign · 셋탑 등록</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/register.css">
+<!-- 셋탑 등록(화면 연결) 페이지 — 셋탑 앱이 기기 정보를 쿼리(?settopUniqueId=…)로 넘겨 이 페이지를 연다.
+     흐름: 로그인 → 매장·화면 선택(한 화면) → 연결 완료. 기준 해상도 1280×720, 마우스 + 앱 가상 키패드 조작.
+     기존 기능·예외는 SB_SetTop_20261217(flow.pdf) 기준. npm start 시 env.js로 공개 설정 주입, 파일로 직접 열면 목(mock) 모드. -->
+<script src="env.js"></script>
+<script src="js/register-api.js"></script>
+<script src="js/register-native.js"></script>
+<script src="js/register-keypad.js"></script>
+<script defer src="js/register.js"></script>
+</head>
+<body>
+<!-- #app 높이 = 키패드를 뺀 보이는 높이(register-keypad.js가 맞춘다).
+     크기 단계 클래스(register.js): t-roomy(세로 640px 이상, 1280×720) · t-wide(460~639px, 1920×540) · t-compact(460px 미만, 1920×360)
+     키패드 상태: kp-open(열림 → 상단 숨김) · kp-tight(남은 높이 360px 미만 → 하단 선택 영역도 숨김) -->
+<div id="app" class="app">
+
+<!-- ① 로그인 -->
+<section id="login-view" class="center-view">
+ <div class="card">
+  <div class="card-side">
+   <header class="card-head"><img class="logo" src="img/syncsign-logo.png" alt="SyncSign"><span class="tag">셋탑 등록</span></header>
+   <h1 class="card-title">SyncSign에 로그인</h1>
+   <p class="card-desc">셋탑을 연결할 워크스페이스 계정으로 로그인해 주세요.</p>
+  </div>
+  <div class="card-main">
+  <form id="login-form" novalidate>
+   <!-- 로그인 입력창(이 카드 전용): 테두리 위에 겹치는 Floating Label. 라벨은 입력창 뒤에 둬야 :focus + label로 바로 움직인다.
+        상태 클래스(.fl-field): is-filled 값 있음 · is-error 오류 · is-disabled 비활성 — register.js syncField()가 붙인다 -->
+   <div class="fl-row">
+    <div class="fl-field" id="login-id-field"><input id="login-id" class="fl-input" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="login-id-error" data-keypad="en" data-enter="다음"><label class="fl-label" for="login-id">이메일</label></div>
+    <p class="fl-error" id="login-id-error" hidden></p>
+   </div>
+   <div class="fl-row">
+    <div class="fl-field fl-pw" id="password-field"><input id="password" class="fl-input" type="password" autocomplete="current-password" aria-describedby="password-error" data-keypad="en" data-enter="로그인"><label class="fl-label" for="password">비밀번호</label><button id="toggle-password" class="pw-toggle" type="button" aria-label="비밀번호 표시" aria-pressed="false"><svg class="ic-eye-off" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11.9063 14.6249C12.6025 14.6249 13.2701 14.3484 13.7624 13.8561C14.2547 13.3638 14.5313 12.6961 14.5313 11.9999C14.5313 11.9231 14.5277 11.8469 14.5212 11.7717L11.678 14.6149C11.7532 14.6214 11.8292 14.6249 11.9063 14.6249ZM20.595 3.88026L19.5938 2.87995C19.5586 2.84481 19.5109 2.82507 19.4612 2.82507C19.4115 2.82507 19.3638 2.84481 19.3287 2.87995L16.7665 5.44284C15.3531 4.72049 13.7642 4.35932 12 4.35932C7.49533 4.35932 4.13439 6.70542 1.9172 11.3976C1.82808 11.5863 1.78186 11.7924 1.78186 12.0011C1.78186 12.2098 1.82808 12.4159 1.9172 12.6046C2.80314 14.4707 3.86994 15.9664 5.11759 17.0917L2.63814 19.5703C2.603 19.6054 2.58326 19.6531 2.58326 19.7028C2.58326 19.7525 2.603 19.8002 2.63814 19.8353L3.63869 20.8359C3.67384 20.871 3.72152 20.8908 3.77122 20.8908C3.82093 20.8908 3.8686 20.871 3.90376 20.8359L20.595 4.14557C20.6124 4.12816 20.6263 4.10748 20.6357 4.08472C20.6451 4.06196 20.65 4.03756 20.65 4.01292C20.65 3.98828 20.6451 3.96388 20.6357 3.94111C20.6263 3.91835 20.6124 3.89767 20.595 3.88026ZM7.78126 11.9999C7.7812 11.2875 7.96568 10.5871 8.31673 9.96711C8.66779 9.34711 9.17345 8.82861 9.78445 8.46212C10.3955 8.09564 11.091 7.89366 11.8032 7.87586C12.5155 7.85806 13.2202 8.02506 13.8488 8.36057L12.7092 9.5001C12.2497 9.35295 11.7585 9.33523 11.2895 9.44888C10.8205 9.56253 10.3919 9.80317 10.0507 10.1444C9.70948 10.4856 9.46885 10.9142 9.3552 11.3832C9.24155 11.8521 9.25927 12.3434 9.40642 12.8029L8.26689 13.9424C7.94711 13.345 7.78027 12.6776 7.78126 11.9999V11.9999Z" fill="#AEB3BA"/><path d="M22.0828 11.3953C21.2578 9.65779 20.2759 8.24099 19.1369 7.1449L15.7587 10.5234C16.0434 11.2678 16.1066 12.0788 15.9404 12.8583C15.7742 13.6378 15.3859 14.3525 14.8223 14.9161C14.2588 15.4797 13.544 15.868 12.7645 16.0341C11.985 16.2003 11.1741 16.1372 10.4297 15.8524L7.56421 18.7179C8.89358 19.333 10.3722 19.6406 12 19.6406C16.5047 19.6406 19.8656 17.2945 22.0828 12.6023C22.1719 12.4136 22.2182 12.2075 22.2182 11.9988C22.2182 11.7901 22.1719 11.584 22.0828 11.3953V11.3953Z" fill="#AEB3BA"/></svg><svg class="ic-eye" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.28126 12C9.28126 12.6962 9.55783 13.3639 10.0501 13.8562C10.5424 14.3484 11.2101 14.625 11.9063 14.625C12.6025 14.625 13.2701 14.3484 13.7624 13.8562C14.2547 13.3639 14.5313 12.6962 14.5313 12C14.5313 11.3038 14.2547 10.6361 13.7624 10.1438C13.2701 9.65156 12.6025 9.375 11.9063 9.375C11.2101 9.375 10.5424 9.65156 10.0501 10.1438C9.55783 10.6361 9.28126 11.3038 9.28126 12V12ZM22.0828 11.3953C19.861 6.71484 16.5024 4.35938 12 4.35938C7.49533 4.35938 4.13908 6.71484 1.9172 11.3977C1.82808 11.5864 1.78186 11.7925 1.78186 12.0012C1.78186 12.2099 1.82808 12.416 1.9172 12.6047C4.13908 17.2852 7.49767 19.6406 12 19.6406C16.5047 19.6406 19.861 17.2852 22.0828 12.6023C22.2633 12.2227 22.2633 11.782 22.0828 11.3953V11.3953ZM11.9063 16.125C9.62814 16.125 7.78126 14.2781 7.78126 12C7.78126 9.72188 9.62814 7.875 11.9063 7.875C14.1844 7.875 16.0313 9.72188 16.0313 12C16.0313 14.2781 14.1844 16.125 11.9063 16.125Z" fill="#6D7683"/></svg></button></div>
+    <p class="fl-error" id="password-error" hidden></p>
+   </div>
+   <!-- 로그인 방법 두 가지: 이메일·비밀번호 / Google 계정. 세로가 짧은 화면에서는 두 버튼을 한 줄에 놓는다 -->
+   <div class="login-actions">
+    <button class="btn-primary btn-block" id="login-button" type="submit">로그인</button>
+    <p class="or" aria-hidden="true"><span>또는</span></p>
+    <button class="btn-google" id="google-login" type="button"><span class="spinner" aria-hidden="true"></span><svg class="g-logo" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span id="google-label">Google 계정으로 로그인</span></button>
+   </div>
+  </form>
+  <p id="login-message" class="alert" role="alert" hidden></p>
+  <p id="mock-note" class="mock-note" hidden>프로토타입 · 목(mock) 데이터 사용 중 · 데모 계정 demo@example.com / demo1234 · Google 로그인은 바로 성공</p>
+  </div>
+ </div>
+</section>
+
+<!-- ② 매장·화면 선택 → 셋탑 연결 -->
+<section id="register-view" class="reg" hidden>
+ <header class="reg-head">
+  <img class="logo" src="img/syncsign-logo.png" alt="SyncSign">
+  <div class="reg-title"><h1>셋탑 연결</h1><p>연결할 매장과 화면을 선택해 주세요.</p></div>
+  <dl class="reg-meta">
+   <div class="meta-item"><dt>기기 ID</dt><dd id="device-id"></dd></div>
+   <div class="meta-item"><dt>워크스페이스</dt><dd id="workspace">불러오는 중…</dd></div>
+  </dl>
+  <button id="logout" class="link-btn" type="button">다른 계정으로 로그인</button>
+ </header>
+
+ <div class="reg-body">
+  <!-- 좌: 매장 -->
+  <section class="panel panel-store" aria-label="매장 선택">
+   <div class="panel-head">
+    <div class="panel-title"><b>매장</b></div>
+    <div class="search-row">
+     <div class="search"><span class="search-ic" aria-hidden="true"></span><input id="store-search" class="input" type="search" placeholder="매장명 검색" autocomplete="off" data-keypad="ko" data-enter="검색" aria-label="매장명 검색"><button class="search-clear" type="button" data-clear="store-search" aria-label="검색어 지우기" hidden></button></div>
+     <button id="reload-stores" class="icon-btn" type="button" aria-label="매장 목록 새로고침" title="매장 목록 새로고침"></button>
+    </div>
+   </div>
+   <div id="store-list" class="list" role="listbox" aria-label="매장 목록"></div>
+  </section>
+  <!-- 우: 화면(선택한 매장) -->
+  <section class="panel panel-screen" aria-label="화면 선택">
+   <div class="panel-head">
+    <div class="panel-title"><b id="screen-store">화면</b><span id="screen-count" class="num"></span></div>
+    <div class="search-row">
+     <div class="search"><span class="search-ic" aria-hidden="true"></span><input id="screen-search" class="input" type="search" placeholder="화면명 검색" autocomplete="off" data-keypad="ko" data-enter="검색" aria-label="화면명 검색" disabled><button class="search-clear" type="button" data-clear="screen-search" aria-label="검색어 지우기" hidden></button></div>
+     <button id="reload-screens" class="icon-btn" type="button" aria-label="화면 목록 새로고침" title="화면 목록 새로고침" disabled></button>
+    </div>
+   </div>
+   <p id="screen-note" class="list-note" hidden>연결 가능한 화면이 없어요. SaaS 화면 관리에서 새 화면을 만들거나 기존 셋탑 연결을 해제해 주세요.</p>
+   <div id="screen-list" class="list" role="listbox" aria-label="화면 목록"></div>
+  </section>
+ </div>
+
+ <p id="reg-message" class="alert alert-bar" role="alert" hidden></p>
+ <!-- 하단 고정: 선택 상태 + 연결 -->
+ <footer class="reg-foot">
+  <dl class="pick-item pick-store"><dt>매장</dt><dd id="picked-store" class="none">선택 안 함</dd></dl>
+  <dl class="pick-item pick-screen"><dt>화면</dt><dd id="picked-screen" class="none">선택 안 함</dd></dl>
+  <button id="register-button" class="btn-primary btn-connect" type="button" disabled>셋탑 연결</button>
+ </footer>
+</section>
+
+<!-- ③ 연결 완료 · 앱 복귀 -->
+<section id="success-view" class="center-view" hidden>
+ <div class="card">
+  <div class="card-side">
+   <header class="card-head"><img class="logo" src="img/syncsign-logo.png" alt="SyncSign"><span class="tag">셋탑 등록</span></header>
+   <div class="done-mark" aria-hidden="true"></div>
+   <h1 class="card-title">셋탑 연결이 완료되었어요</h1>
+  </div>
+  <div class="card-main">
+  <dl class="summary">
+   <div class="sum-row"><dt>매장</dt><dd id="done-store"></dd></div>
+   <div class="sum-row"><dt>화면</dt><dd id="done-screen"></dd></div>
+   <div class="sum-row"><dt>기기 ID</dt><dd id="done-device"></dd></div>
+  </dl>
+  <p id="bridge-status" class="bridge-status" role="status"></p>
+  <button class="btn-primary btn-block" type="button" id="retry-bridge" hidden>앱으로 돌아가기</button>
+  </div>
+ </div>
+</section>
+
+</div>
+</body>
+</html>
