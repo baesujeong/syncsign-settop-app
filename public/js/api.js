@@ -11,8 +11,13 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const apiError = (code, message) => Object.assign(new Error(message || code), { code });
 
-  /* ═══════════ 목(mock) 구현 — 프로토타입은 항상 아래 데모 화면에 연결된 상태로 시작 ═══════════ */
-  const DEMO = { panel: { id: 'p-1001', name: '메인 메뉴보드' }, store: { id: 's-01', name: '올데이디저트 본점' }, stb: { sn: 'STB-000142' } };
+  /* ═══════════ 목(mock) 구현 — 프로토타입은 아래 데모 화면(등록 페이지에서 넘어오면 그 화면)에 연결된 상태로 시작 ═══════════ */
+  /* 등록 페이지(register.html)에서 연결을 마치고 넘어오면(?from=register&store=…&panel=…&sn=…) 방금 연결한 매장·화면으로 시작한다.
+     목 모드 전용 — 실제 앱은 getPairing()으로 서버에서 새 연결 정보를 받는다 */
+  const q = new URLSearchParams(location.search);
+  const FROM_REGISTER = q.get('from') === 'register' && q.get('store') && q.get('panel')
+    ? { panel: { id: '', name: q.get('panel') }, store: { id: '', name: q.get('store') }, stb: { sn: q.get('sn') || '' } } : null;
+  const DEMO = FROM_REGISTER || { panel: { id: 'p-1001', name: '메인 메뉴보드' }, store: { id: 's-01', name: '올데이디저트 본점' }, stb: { sn: 'STB-000142' } };
   const remote = new EventTarget();
   const Mock = {
     async getPairing() { await wait(150); return structuredClone(DEMO); },

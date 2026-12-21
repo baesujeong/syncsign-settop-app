@@ -7,6 +7,7 @@
    --red #C9544E · --red-bg #F7EDEC · --green #3D8168 · --green-bg #EBF2EE · --amber #A9763B · --amber-bg #F6F0E5 */
 @font-face{font-family:Pretendard;src:url('../fonts/Pretendard-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Pretendard;src:url('../fonts/Pretendard-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Pretendard;src:url('../fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700;font-display:swap}   /* 상단 워크스페이스 값 · 카드 제목 */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#F4F6F9;color:#1A2130;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
@@ -41,15 +42,16 @@ h1,p,dl,dd{margin:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 .alert{padding:12px 14px;border-radius:8px;background:#F7EDEC;color:#C9544E;font-size:14px;white-space:pre-line}
 .logo{display:block;height:28px;width:auto}
-.tag{display:inline-block;height:24px;padding:0 9px;border-radius:6px;background:#EFF4FF;color:#3B66F1;font-size:13px;font-weight:600;line-height:24px}
+.tag{display:inline-block;height:24px;padding:0 10px;border-radius:6px;background:#E9EDF3;color:#5C6577;font-size:13px;font-weight:600;line-height:24px}
 
 /* ─── ① 로그인 · ③ 완료: 가운데 카드 ─── */
 .center-view{height:100%;overflow-y:auto;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;padding:24px}
 .kp-open .center-view{-webkit-box-align:start;-webkit-align-items:flex-start;align-items:flex-start}
-.card{width:460px;max-width:100%;margin:auto;padding:32px 40px 36px;background:#fff;border:1px solid #E6E9F0;border-radius:16px}
+.card{width:460px;max-width:100%;margin:auto;padding:33px 35px 35px;background:#fff;border:1px solid #E6E9F0;border-radius:16px}
 .card-head{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:28px}
-.card-title{font-size:22px;font-weight:600;line-height:1.4}
-.card-desc{margin-top:6px;color:#5C6577;font-size:14px}
+/* 로그인 시안(2026-12-21): 카드 여백 33·35·35 · 제목 24px Bold · 안내 15px · 태그 회색 · 입력 라벨 #9AA3B2 · 버튼 글자 14px */
+.card-title{font-size:24px;font-weight:700;line-height:34px}
+.card-desc{margin-top:6px;color:#5C6577;font-size:15px;line-height:21px}
 /* ─── 로그인 입력창: Outlined + Floating Label (로그인 카드 전용 · 공통 .input은 건드리지 않음) ───
    기본: 라벨이 입력창 안(본문 글자 자리) · 테두리 #D8DDE6
    포커스: 라벨이 테두리 위로 올라가며 80%로 작아지고 #3B66F1, 테두리도 #3B66F1(2px처럼 보이게 inset 1px 추가 → 레이아웃 변화 없음)
@@ -57,13 +59,17 @@ h1,p,dl,dd{margin:0}
    모션: 라벨 이동·크기·색 200ms, 테두리 180ms, 둘 다 ease-out(cubic-bezier(0,0,.2,1)) 동시 시작. 동작 줄이기 설정이면 즉시 전환
    라벨 위치는 transform만 바꾼다(레이아웃 재계산 없음). 기본 위치 = translate(0,(입력창 높이-20)/2), 위 = translate(0,-8px) scale(.8) */
 .fl-row{margin-top:24px}
+.fl-row+.fl-row{margin-top:16px}   /* 이메일 ↔ 비밀번호 */
 .fl-field{position:relative}
 .fl-input{display:block;width:100%;height:48px;padding:0 15px;border:1px solid #D8DDE6;border-radius:8px;background:#fff;color:#1A2130;font:inherit;font-size:15px;outline:none;-webkit-appearance:none;appearance:none;-webkit-transition:border-color 180ms cubic-bezier(0,0,.2,1),box-shadow 180ms cubic-bezier(0,0,.2,1);transition:border-color 180ms cubic-bezier(0,0,.2,1),box-shadow 180ms cubic-bezier(0,0,.2,1)}
 .fl-pw .fl-input{padding-right:52px}
-.fl-label{position:absolute;left:12px;top:0;max-width:calc(100% - 28px);padding:0 4px;background:#fff;color:#7A8394;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;pointer-events:none;-webkit-transform-origin:0 0;transform-origin:0 0;-webkit-transform:translate(0,14px);transform:translate(0,14px);-webkit-transition:-webkit-transform 200ms cubic-bezier(0,0,.2,1),color 200ms cubic-bezier(0,0,.2,1);transition:transform 200ms cubic-bezier(0,0,.2,1),color 200ms cubic-bezier(0,0,.2,1)}
+.fl-label{position:absolute;left:12px;top:0;max-width:calc(100% - 28px);padding:0 4px;background:#fff;color:#9AA3B2;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;pointer-events:none;-webkit-transform-origin:0 0;transform-origin:0 0;-webkit-transform:translate(0,14px);transform:translate(0,14px);-webkit-transition:-webkit-transform 200ms cubic-bezier(0,0,.2,1),color 200ms cubic-bezier(0,0,.2,1);transition:transform 200ms cubic-bezier(0,0,.2,1),color 200ms cubic-bezier(0,0,.2,1)}
 .fl-pw .fl-label{max-width:calc(100% - 64px)}
 /* 라벨이 위에 있을 때: 테두리에 걸친 위쪽 절반도 눌러서 입력창으로 갈 수 있게 pointer-events를 켠다(register.js가 포커스 이동) */
 .fl-input:focus+.fl-label,.fl-field.is-filled .fl-label{-webkit-transform:translate(0,-8px) scale(.8);transform:translate(0,-8px) scale(.8);pointer-events:auto}
+/* 브라우저 자동 완성(저장된 계정 선택): 크롬은 배경을 연파랑(#E8F0FE)으로, 글자를 검정으로 강제한다(!important라 배경색 지정으로는 못 덮음).
+   배경색 전환만 아주 길게 늦춰 흰 배경을 유지하고(전환이 브라우저 !important보다 우선), 글자색은 -webkit-text-fill-color로 본래 색 유지 */
+.fl-input:-webkit-autofill{-webkit-text-fill-color:#1A2130;-webkit-transition:background-color 600000s 0s,border-color 180ms cubic-bezier(0,0,.2,1),box-shadow 180ms cubic-bezier(0,0,.2,1);transition:background-color 600000s 0s,border-color 180ms cubic-bezier(0,0,.2,1),box-shadow 180ms cubic-bezier(0,0,.2,1)}
 .fl-input:-webkit-autofill+.fl-label{-webkit-transform:translate(0,-8px) scale(.8);transform:translate(0,-8px) scale(.8)}
 .fl-input:focus{border-color:#3B66F1;box-shadow:inset 0 0 0 1px #3B66F1}
 .fl-input:focus+.fl-label{color:#3B66F1}
@@ -75,29 +81,33 @@ h1,p,dl,dd{margin:0}
 .fl-field.is-disabled .pw-toggle{opacity:.4;cursor:not-allowed}
 .fl-error{margin-top:6px;padding-left:16px;color:#C9544E;font-size:13px;line-height:18px}
 @media (prefers-reduced-motion: reduce){
+  .leave-veil{-webkit-transition:none;transition:none}
   .fl-input,.fl-label{-webkit-transition:none;transition:none}
+  .fl-input:-webkit-autofill{-webkit-transition:background-color 600000s 0s;transition:background-color 600000s 0s}   /* 자동 완성 배경 막기만 남긴다 */
 }
 /* 비밀번호 표시/숨김: 가려진 상태는 사선 눈(ic-eye-off), 보이는 상태는 눈(ic-eye) */
 .pw-toggle{position:absolute;right:4px;top:4px;width:40px;height:40px;border-radius:6px}
-.pw-toggle svg{display:block;width:28px;height:28px;margin:0 auto}   /* 눈 아이콘 28×28 */
+.pw-toggle svg{display:block;width:24px;height:24px;margin:0 auto}   /* 눈 아이콘 24×24 */
 .pw-toggle:hover{background:#F8F9FB}
 .pw-toggle .ic-eye,.pw-toggle[aria-pressed="true"] .ic-eye-off{display:none}
 .pw-toggle[aria-pressed="true"] .ic-eye{display:block}
 .login-actions{margin-top:24px}
-.or{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;margin:16px 0;color:#9AA3B2;font-size:13px}
+.login-actions .btn-primary{font-size:14px}   /* 로그인 시안: 버튼 글자 14px */
+.or{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;margin:16px 0;color:#9AA3B2;font-size:13px;line-height:20px}
 .or:before,.or:after{content:"";-webkit-box-flex:1;-webkit-flex:1;flex:1;height:1px;background:#E6E9F0}
 .or span{padding:0 12px}
-/* Google 로그인 버튼(Google 브랜드 가이드 밝은 테마: 흰 배경 · #747775 테두리 · 4색 G 로고) */
-.btn-google{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;width:100%;height:48px;padding:0 16px;border:1px solid #747775;border-radius:8px;background:#fff;color:#1F1F1F;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
+/* Google 로그인 버튼(밝은 테마: 흰 배경 · 4색 G 로고). 테두리 #777777 · 글자 #1A2130 14px는 2026-12-21 로그인 시안 값 */
+.btn-google{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;width:100%;height:48px;padding:0 16px;border:1px solid #777;border-radius:8px;background:#fff;color:#1A2130;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
 .btn-google:hover{background:#F8F9FB}
 .btn-google:disabled{opacity:.45}
-.btn-google .g-logo{-webkit-flex:none;flex:none;margin-right:10px}
+.btn-google .g-logo{-webkit-flex:none;flex:none;margin-right:12px}
 .btn-google .spinner{display:none;border-color:#DBE7FF;border-top-color:#3B66F1;margin-right:10px}
 .btn-google.is-loading .spinner{display:inline-block}
 .btn-google.is-loading .g-logo{display:none}
 .btn-google.is-loading:disabled{opacity:1}   /* 확인 중에는 '비활성'이 아니라 '진행 중'으로 */
 #login-message{margin-top:16px}
-.mock-note{margin-top:16px;color:#9AA3B2;font-size:13px;text-align:center}
+#login-view{position:relative}
+.mock-note{position:absolute;left:16px;bottom:12px;max-width:360px;color:#9AA3B2;font-size:12px;line-height:18px}   /* 목 모드 전용, 카드 밖 왼쪽 아래 */
 
 .done-mark{width:56px;height:56px;margin-bottom:16px;border-radius:50%;background:#EFF4FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='%233B66F1' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5 10-11'/%3E%3C/svg%3E") center no-repeat}
 .summary{margin-top:20px;padding:4px 16px;border:1px solid #E6E9F0;border-radius:12px}
@@ -108,17 +118,18 @@ h1,p,dl,dd{margin:0}
 .bridge-status{margin-top:16px;padding:12px 14px;border-radius:8px;background:#F8F9FB;color:#5C6577;font-size:14px}
 .bridge-status.is-fail{background:#F7EDEC;color:#C9544E}
 #retry-bridge{margin-top:12px}
+/* 완료 → 송출 화면 전환(목 모드): 검은 막을 0.5초에 걸쳐 덮은 뒤 송출 화면(index.html)으로 이동. 송출 화면은 검은 바탕에서 콘텐츠가 나타난다 */
+.leave-veil{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;background:#000;opacity:0;-webkit-transition:opacity .5s ease;transition:opacity .5s ease}
+.leave-veil.on{opacity:1}
 
 /* ─── ② 매장·화면 선택: 상단 · 좌우 패널 · 하단 고정 ─── */
 .reg{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;height:100%}
 .reg-head{-webkit-flex:none;flex:none;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;height:64px;padding:0 24px;background:#fff;border-bottom:1px solid #E6E9F0}
-.reg-head .logo{height:22px;margin-right:20px;padding-right:20px;border-right:1px solid #E6E9F0;box-sizing:content-box}
-.reg-title h1{font-size:18px;font-weight:600;line-height:24px}
-.reg-title p{color:#5C6577;font-size:13px;line-height:18px}
-.reg-meta{display:-webkit-box;display:-webkit-flex;display:flex;margin-left:auto;min-width:0}
+.reg-meta{-webkit-box-flex:1;-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;min-width:0}   /* 왼쪽 정렬, 남는 폭은 비워 두고 [다른 계정으로 로그인]을 오른쪽 끝에 */
 .meta-item{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:baseline;-webkit-align-items:baseline;align-items:baseline;margin-left:24px;min-width:0}
-.meta-item dt{margin-right:8px;color:#9AA3B2;font-size:13px;white-space:nowrap}
-.meta-item dd{max-width:260px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta-item:first-child{margin-left:0}
+.meta-item dt{margin-right:8px;color:#9AA3B2;font-size:12px;white-space:nowrap}
+.meta-item dd{max-width:260px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #logout{-webkit-flex:none;flex:none;margin-left:24px}
 .link-btn{height:36px;padding:0 12px;border:1px solid #D8DDE6;border-radius:8px;background:#fff;color:#5C6577;font-size:14px;font-weight:600}
 .link-btn:hover{background:#F8F9FB;color:#1A2130}
@@ -138,7 +149,8 @@ h1,p,dl,dd{margin:0}
 .search-ic{position:absolute;left:14px;top:14px;width:16px;height:16px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239AA3B2' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center no-repeat}
 .search-clear{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#F4F6F9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235C6577' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center no-repeat}
 .search-clear:hover{background-color:#E6E9F0}
-.icon-btn{-webkit-flex:none;flex:none;width:44px;height:44px;margin-left:8px;border:1px solid #D8DDE6;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235C6577' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2.3 5.7'/%3E%3Cpath d='M20 4v7h-7'/%3E%3C/svg%3E") center no-repeat}
+/* 새로고침 아이콘: 디자인 시안 icon-restart.svg 그대로(24px, 선 굵기 2px · #5C6577) */
+.icon-btn{-webkit-flex:none;flex:none;width:44px;height:44px;margin-left:8px;border:1px solid #D8DDE6;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%235C6577' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.0002C21 14.1232 20.2494 16.1779 18.881 17.8011C17.5125 19.4243 15.6143 20.5114 13.5218 20.8704C11.4293 21.2294 9.2773 20.8371 7.44608 19.7629C5.61486 18.6886 4.22236 17.0016 3.51469 14.9999C2.80702 12.9983 2.82975 10.8109 3.57886 8.82443C4.32796 6.83792 5.75522 5.18019 7.60836 4.14422C9.4615 3.10826 11.6212 2.76076 13.7058 3.16315C15.7904 3.56553 17.6656 4.6919 19 6.34316'/%3E%3Cpath d='M19.5 3L19.5 7L15.5 7'/%3E%3C/svg%3E") center no-repeat}
 .icon-btn:hover{background-color:#F8F9FB}
 .icon-btn:disabled{opacity:.4}
 
@@ -168,7 +180,6 @@ h1,p,dl,dd{margin:0}
 .skel{padding:0 16px}
 .skel:hover{background:none}
 .skel-bar{display:block;height:14px;border-radius:7px;background:#F1F3F7}
-.list-note{-webkit-flex:none;flex:none;margin:12px 16px 0;padding:10px 12px 10px 36px;border-radius:8px;background:#F6F0E5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A9763B' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") 12px 12px no-repeat;color:#A9763B;font-size:13px;line-height:1.5}
 
 /* 빈 상태 · 오류 상태(목록 안) */
 .state{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;min-height:100%;padding:24px;text-align:center}
@@ -200,9 +211,7 @@ h1,p,dl,dd{margin:0}
   .alert-bar{margin-left:40px;margin-right:40px}
 }
 
-/* ─── t-wide(1920×540) · t-compact(1920×360): 상단 한 줄, 패널 제목과 검색창을 한 줄에, 로그인·완료 카드는 좌우 배치 ─── */
-.t-wide .reg-title,.t-compact .reg-title{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:baseline;-webkit-align-items:baseline;align-items:baseline;min-width:0}
-.t-wide .reg-title p,.t-compact .reg-title p{margin-left:14px;white-space:nowrap}
+/* ─── t-wide(1920×540) · t-compact(1920×360): 패널 제목과 검색창을 한 줄에, 로그인·완료 카드는 좌우 배치 ─── */
 .t-wide .panel-head,.t-compact .panel-head{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center}
 .t-wide .panel-title,.t-compact .panel-title{-webkit-flex:none;flex:none;height:auto;margin:0 16px 0 0}
 .t-wide .search-row,.t-compact .search-row{-webkit-box-flex:1;-webkit-flex:1 1 auto;flex:1 1 auto;min-width:220px}
@@ -220,17 +229,37 @@ h1,p,dl,dd{margin:0}
 .t-wide .login-actions .or,.t-compact .login-actions .or{display:none}
 .t-wide .login-actions>button,.t-compact .login-actions>button{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:0;width:auto}
 .t-wide .btn-google,.t-compact .btn-google{-webkit-box-flex:1.25;-webkit-flex:1.25;flex:1.25;margin-left:10px;padding:0 12px}
-.t-wide #login-message,.t-compact #login-message,.t-wide .mock-note,.t-compact .mock-note{margin-top:12px}
-.t-wide .mock-note,.t-compact .mock-note{text-align:left}
+.t-wide #login-message,.t-compact #login-message{margin-top:12px}
+/* 세로가 짧은 화면의 로그인 카드: 2026-12-21 시안(카드 855×207). 완료 카드는 위 공통 값을 그대로 쓴다.
+   왼쪽 로고·제목·안내·태그, 오른쪽 입력 43px 두 개(간격 12)와 [Google 계정으로 로그인] [로그인](간격 8) */
+.tag-under{display:none}
+.t-wide #login-view .card,.t-compact #login-view .card{width:855px;padding:24px 32px}
+.t-wide #login-view .card-side,.t-compact #login-view .card-side{-webkit-flex:0 0 277px;flex:0 0 277px;width:277px;margin-right:28px;padding:3px 28px 0 0}   /* 위 3px: 시안의 로고 위치(가운데 정렬에서 1.5px 아래) */
+.t-wide #login-view .card-head,.t-compact #login-view .card-head{margin-bottom:17px}
+.t-wide #login-view .card-head .tag,.t-compact #login-view .card-head .tag{display:none}
+.t-wide #login-view .logo,.t-compact #login-view .logo{height:25px}
+.t-wide #login-view .card-title,.t-compact #login-view .card-title{font-size:22px;line-height:30px}
+.t-wide #login-view .card-desc,.t-compact #login-view .card-desc{margin-top:8px;font-size:13px;line-height:19px}
+.t-wide #login-view .tag-under,.t-compact #login-view .tag-under{display:inline-block;-webkit-align-self:flex-start;align-self:flex-start;height:21px;margin-top:20px;padding:0 8px;border-radius:5px;font-size:12px;line-height:23px}   /* 줄 높이 23: 글자를 시안처럼 1px 아래로 */
+.t-wide #login-view .fl-row,.t-compact #login-view .fl-row{margin-top:12px}
+.t-wide #login-view .fl-row:first-child,.t-compact #login-view .fl-row:first-child{margin-top:0}   /* 위로 올라간 라벨은 카드 위쪽 여백(24px)에 걸친다 */
+.t-wide #login-view .fl-input,.t-compact #login-view .fl-input{height:43px;font-size:14px}
+.t-wide #login-view .fl-label,.t-compact #login-view .fl-label{font-size:13px;-webkit-transform:translate(0,12px);transform:translate(0,12px)}
+.t-wide #login-view .fl-input:focus+.fl-label,.t-compact #login-view .fl-input:focus+.fl-label,.t-wide #login-view .fl-field.is-filled .fl-label,.t-compact #login-view .fl-field.is-filled .fl-label,.t-wide #login-view .fl-input:-webkit-autofill+.fl-label,.t-compact #login-view .fl-input:-webkit-autofill+.fl-label{-webkit-transform:translate(0,-8px) scale(.8);transform:translate(0,-8px) scale(.8)}
+.t-wide #login-view .pw-toggle,.t-compact #login-view .pw-toggle{top:2px;width:40px;height:40px}
+.t-wide #login-view .login-actions,.t-compact #login-view .login-actions{margin-top:16px}
+.t-wide #login-view .login-actions>button,.t-compact #login-view .login-actions>button{height:43px;padding:0 12px;font-size:13px}
+/* 시안 순서: 왼쪽 [Google 계정으로 로그인], 오른쪽 [로그인]. 문서 순서(세로 화면 기준)는 그대로 두고 화면 배치만 바꾼다 */
+.t-wide #login-view .btn-google,.t-compact #login-view .btn-google{-webkit-box-flex:1;-webkit-flex:1;flex:1;margin:0 8px 0 0}
+.t-wide #login-view #login-button,.t-compact #login-view #login-button{-webkit-box-ordinal-group:2;-webkit-order:1;order:1}
+.t-wide #login-view .g-logo,.t-compact #login-view .g-logo{width:18px;height:18px;margin-right:10px}
 .t-wide .done-mark,.t-compact .done-mark{width:48px;height:48px;margin-bottom:12px}
 .t-wide .summary,.t-compact .summary{margin-top:0}
 .t-wide .sum-row{padding:9px 0}
 
 /* t-wide(1920×540): 상단 52 · 검색 46 · 행 56 · 화면명 18 · 섹션 제목 20 · 하단 72(버튼 56) */
 .t-wide .reg-head{height:52px}
-.t-wide .reg-head .logo{height:20px}
-.t-wide .reg-title h1{font-size:19px}
-.t-wide .reg-title p{font-size:14px}
+.t-wide .meta-item dt{font-size:13px}
 .t-wide .meta-item dd{font-size:15px}
 .t-wide .reg-body{padding-top:14px;padding-bottom:14px}
 .t-wide .panel-head{padding:12px 20px}
@@ -247,7 +276,6 @@ h1,p,dl,dd{margin:0}
 .t-wide .row .badge{height:28px;line-height:28px;font-size:14px;padding:0 10px}
 .t-wide .row .badge-gray{line-height:26px}
 .t-wide .row-check{width:20px;height:20px}
-.t-wide .list-note{font-size:14px}
 .t-wide .state b{font-size:17px}
 .t-wide .state p{font-size:15px}
 .t-wide .reg-foot{height:72px}
@@ -259,8 +287,8 @@ h1,p,dl,dd{margin:0}
 .t-compact .center-view{padding:16px}
 .t-compact .card{padding:20px 28px}
 .t-compact .card-head{margin-bottom:12px}
-.t-compact .card-title{font-size:19px}
-.t-compact .card-desc{font-size:13px}
+.t-compact .card-title{font-size:19px;line-height:26px}
+.t-compact .card-desc{font-size:13px;line-height:19px}
 .t-compact .fl-row{margin-top:14px}
 .t-compact .fl-input{height:42px}
 .t-compact .fl-label{-webkit-transform:translate(0,11px);transform:translate(0,11px)}   /* (42-20)/2 */
@@ -274,9 +302,6 @@ h1,p,dl,dd{margin:0}
 .t-compact .bridge-status{margin-top:10px;padding:9px 12px;font-size:13px}
 .t-compact #retry-bridge{margin-top:10px}
 .t-compact .reg-head{height:40px}
-.t-compact .reg-head .logo{height:18px;margin-right:16px;padding-right:16px}
-.t-compact .reg-title h1{font-size:17px;line-height:22px}
-.t-compact .reg-title p{font-size:13px}
 .t-compact .meta-item dd{font-size:14px}
 .t-compact .link-btn{height:30px;padding:0 10px;font-size:13px}
 .t-compact .reg-body{padding-top:8px;padding-bottom:8px}
@@ -291,7 +316,6 @@ h1,p,dl,dd{margin:0}
 .t-compact .row{height:44px;font-size:16px}
 .t-compact .row .badge{height:24px;line-height:24px}
 .t-compact .row .badge-gray{line-height:22px}
-.t-compact .list-note{margin:8px 16px 0;padding:7px 12px 7px 34px;background-position:11px 9px}
 .t-compact .state{padding:12px}
 .t-compact .state p{font-size:13px}
 .t-compact .state .btn-line{height:32px;margin-top:10px}

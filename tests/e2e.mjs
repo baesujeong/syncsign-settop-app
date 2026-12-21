@@ -179,7 +179,7 @@ try {
       lc: getComputedStyle(l).color, bc: getComputedStyle(i).borderTopColor, cls: i.parentNode.className, err: e.hidden ? '' : e.textContent,
       errBelow: e.hidden || e.getBoundingClientRect().top >= ib.bottom, focused: document.activeElement === i, disabled: i.disabled };
   }, id);
-  const C = { gray: 'rgb(216, 221, 230)', label: 'rgb(122, 131, 148)', blue: 'rgb(59, 102, 241)', red: 'rgb(201, 84, 78)' };
+  const C = { gray: 'rgb(216, 221, 230)', label: 'rgb(154, 163, 178)', blue: 'rgb(59, 102, 241)', red: 'rgb(201, 84, 78)' };
   const atRest = g => Math.abs(g.mid - g.ih / 2) < 1 && Math.abs(g.lh - 20) < .5;
   const floated = g => Math.abs(g.mid) < 1.5 && Math.abs(g.lh - 16) < .5;
   const settle = () => sleep(280);   /* 라벨 200ms · 테두리 180ms 전환이 끝날 때까지 */
@@ -251,6 +251,17 @@ try {
   const rrm = await (async () => { const ctx = await browser.createBrowserContext(); const r = await ctx.newPage(); await r.setViewport({ width: 1280, height: 720 }); await r.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); r.on('pageerror', e => errors.push('[register rm] ' + e.message)); await r.goto(REG + '?settopUniqueId=DEMO-SETTOP-01'); await r.evaluate(() => document.fonts.ready); return r; })();
   const rmv = await rrm.evaluate(() => new Promise(res => { const i = document.getElementById('login-id'), l = i.nextElementSibling; i.focus(); requestAnimationFrame(() => { const ib = i.getBoundingClientRect(), lb = l.getBoundingClientRect(); res([lb.top + lb.height / 2 - ib.top, getComputedStyle(l).transitionDuration]); }); }));
   ok(Math.abs(rmv[0]) < 1 && /^0s/.test(rmv[1]), '로그인 입력창: 동작 줄이기(prefers-reduced-motion) → 라벨 즉시 이동');
+  /* 브라우저 자동 완성(저장된 계정): 크롬 기본 연파랑 배경(#E8F0FE)이 생기지 않고 흰 배경 · 본래 글자색 유지. CDP로 :autofill 상태를 강제해 확인 */
+  const autofill = async (r, id, focus) => {
+    const c = await r.createCDPSession(); await c.send('DOM.enable'); await c.send('CSS.enable');
+    const { root } = await c.send('DOM.getDocument'); const { nodeId } = await c.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#' + id });
+    if (focus) await r.focus('#' + id); else await r.evaluate(() => document.activeElement && document.activeElement.blur());
+    await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] }); await settle(); await sleep(200);
+    const v = await r.$eval('#' + id, e => [e.matches(':-webkit-autofill'), getComputedStyle(e).backgroundColor, getComputedStyle(e).webkitTextFillColor]);
+    await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }); await c.detach(); return v;
+  };
+  const afs = [await autofill(rfl, 'login-id', false), await autofill(rfl, 'password', true), await autofill(rrm, 'login-id', false)];
+  ok(afs.every(v => v[0] && v[1] === 'rgb(255, 255, 255)' && v[2] === 'rgb(26, 33, 48)'), '로그인 입력창: 브라우저 자동 완성 → 연파랑 배경 없이 흰 배경·글자색 유지(이메일·비밀번호·포커스·동작 줄이기)');
 
   /* 로그인 입력창 오류 — 빈 값 · 이메일 형식 · 서버 거절(비밀번호 오류). 확인을 통과하지 못하면 로그인 API를 부르지 않는다 */
   const rv = await regPage(); await countLogin(rv);
@@ -296,6 +307,7 @@ try {
   const shown = await r1.$eval('#password', e => e.type) === 'text' && await r1.$eval('#toggle-password', b => b.getAttribute('aria-pressed') === 'true' && getComputedStyle(b.querySelector('.ic-eye')).display === 'block' && getComputedStyle(b.querySelector('.ic-eye-off')).display === 'none') && await kpOpen(r1);
   await r1.click('#toggle-password');
   ok(shown && await r1.$eval('#password', e => e.type) === 'password' && await r1.$eval('#toggle-password', b => b.getAttribute('aria-pressed') === 'false' && getComputedStyle(b.querySelector('.ic-eye-off')).display === 'block'), '등록: 비밀번호 표시/숨김 아이콘 전환(키패드 유지)');
+  ok(await r1.$eval('#toggle-password', b => { const r = b.querySelector('.ic-eye-off').getBoundingClientRect(); return r.width === 24 && r.height === 24; }), '등록: 비밀번호 눈 아이콘 24×24');
   await regShot(r1, '02-login-keypad');
   await kpKey(r1, 'enter');
   await r1.waitForFunction(() => !document.querySelector('#password-error').hidden, { timeout: 4000 });
@@ -303,6 +315,7 @@ try {
   await r1.$eval('#login-id', e => { e.value = ''; }); await r1.$eval('#password', e => { e.value = ''; });
   await regLogin(r1);
   ok(await view(r1) === 'register' && await r1.$eval('#workspace', e => e.textContent) === '검증용 워크스페이스' && (await storeNames(r1)).length === 20, '등록: 로그인 후 매장 목록(20개씩)');
+  ok(await r1.$eval('.reg-head', h => !/기기 ID|DEMO-SETTOP-01/.test(h.textContent) && h.querySelectorAll('.meta-item').length === 1), '등록: 상단에 기기 ID 없음(워크스페이스만)');
   ok(await r1.$eval('#register-button', b => b.disabled) && await r1.$eval('#screen-search', e => e.disabled)
     && await text(r1, '#picked-store') === '선택 안 함' && (await text(r1, '#screen-list')).includes('매장을 선택하면'), '등록: 매장 선택 전 화면 검색·연결 버튼 비활성');
   await regShot(r1, '03-select');
@@ -344,12 +357,13 @@ try {
   ok(!(await r1.$eval('#register-button', b => b.disabled)) && await text(r1, '#picked-screen') === '카운터 화면', '등록: 화면 선택 → 하단에 매장·화면 표시, 연결 버튼 활성');
   await regShot(r1, '05-selected');
 
-  /* B) 매장 검색 결과 없음 → [검색어 지우기] */
+  /* B) 매장 검색 결과 없음 → [다시 검색] */
   await searchStore(r1, '없는매장');
   ok((await text(r1, '#store-list')).includes('‘없는매장’ 검색 결과가 없어요') && await text(r1, '#picked-store') === '강남점', '등록: 매장 검색 결과 없음(선택은 유지)');
+  ok(await r1.$eval('#store-list .state', s => !s.querySelector('p') && s.querySelector('[data-act="clear-store-search"]').textContent === '다시 검색'), '등록: 매장 검색 결과 없음 → 제목과 [다시 검색]만');
   await regShot(r1, 'B-store-empty');
   await r1.click('#store-list [data-act="clear-store-search"]'); await r1.waitForFunction(() => document.querySelectorAll('#store-list .row[data-branch]').length === 20, { timeout: 4000 });
-  ok(await r1.$eval('#store-search', e => e.value) === '', '등록: [검색어 지우기] → 전체 매장 목록');
+  ok(await r1.$eval('#store-search', e => e.value) === '', '등록: [다시 검색] → 검색어 지움·전체 매장 목록');
 
   /* 8) 목록 독립 스크롤 + 끝까지 내리면 다음 페이지 */
   const before = await layout(r1);
@@ -379,15 +393,15 @@ try {
   await r1.click('#screen-search'); await kpType(r1, ['9']);
   ok(JSON.stringify((await screenRows(r1)).map(x => x[0])) === '["푸드코트 메뉴보드 19"]', '등록: 화면 검색 결과 1건(19)');
   await kpType(r1, ['9']);
-  ok((await text(r1, '#screen-list')).includes('‘199’와 일치하는 화면이 없어요'), '등록: 화면 검색 결과 없음 안내');
+  ok((await text(r1, '#screen-list')).includes('‘199’와 일치하는 화면이 없어요') && await r1.$eval('#screen-list .state', s => !s.querySelector('p') && s.querySelector('[data-act="clear-screen-search"]').textContent === '다시 검색'), '등록: 화면 검색 결과 없음 → 제목과 [다시 검색]만');
   await regShot(r1, 'H-screen-empty');
   await r1.click('#screen-list [data-act="clear-screen-search"]');
-  ok((await screenRows(r1)).length === 20 && await r1.$eval('#screen-search', e => e.value) === '', '등록: 화면 [검색어 지우기]');
+  ok((await screenRows(r1)).length === 20 && await r1.$eval('#screen-search', e => e.value) === '', '등록: 화면 [다시 검색] → 검색어 지움·전체 화면 목록');
   await kpKey(r1, 'close');
 
   /* C) 모든 화면이 연결된 매장 */
   await searchStore(r1, '역삼'); await pickStore(r1, '역삼점');
-  ok(!(await r1.$eval('#screen-note', e => e.hidden)) && (await screenRows(r1)).every(x => x[2]) && await r1.$eval('#register-button', b => b.disabled), '등록: 모든 화면이 연결된 매장 안내(C)');
+  ok(!(await r1.$('#screen-note, .list-note')) && /연결 가능 0$/.test(await text(r1, '#screen-count')) && (await screenRows(r1)).every(x => x[2]) && await r1.$eval('#register-button', b => b.disabled), '등록: 모든 화면이 연결된 매장 → 안내 배너 없이 연결 가능 0·모두 선택 불가·연결 버튼 비활성(C)');
   await regShot(r1, 'C-all-linked');
 
   /* 9) 연결 요청 → 연결 중 잠금(중복 제출 방지) → 완료(매장·화면 표시, 앱 복귀) */
@@ -402,6 +416,13 @@ try {
   ok(await text(r1, '#done-store') === '강남점' && await text(r1, '#done-screen') === '카운터 화면' && await text(r1, '#done-device') === 'DEMO-SETTOP-01'
     && (await text(r1, '#bridge-status')).includes('앱으로 연결 완료를 전달했어요') && await r1.$eval('#retry-bridge', b => b.hidden), '등록: 완료 화면에 매장·화면 표시 + 앱 복귀 신호');
   await regShot(r1, '07-done');
+  /* 완료 → 송출 화면(목 모드): 남은 초 안내 → 검게 덮은 뒤 index.html → 방금 연결한 매장·화면으로 송출 */
+  const countdown = await text(r1, '#bridge-status');
+  await r1.waitForFunction(() => window.__settop && window.__settop.mode === 'playing', { timeout: 8000 });
+  const played = await r1.evaluate(() => { const p = window.__settop.pairing; return { path: location.pathname, store: p.store.name, panel: p.panel.name, sn: p.stb.sn }; });
+  ok(/[1-3]초 뒤 콘텐츠 송출을 시작해요/.test(countdown) && played.path.endsWith('/index.html') && played.store === '강남점' && played.panel === '카운터 화면' && played.sn === 'DEMO-SETTOP-01',
+    '등록 완료 → 3초 뒤 송출 화면으로 전환, 관리 메뉴 연결 정보는 방금 연결한 매장·화면');
+  await sleep(900); await regShot(r1, '08-player');
 
   /* 10) 앱 복귀 실패(D) → [앱으로 돌아가기]는 완료 신호만 다시 보냄(등록 API 재호출 없음) */
   const rd = await regPage('?settopUniqueId=DEMO-SETTOP-01&bridge=fail');
@@ -410,6 +431,8 @@ try {
   await rd.click('#register-button'); await rd.waitForSelector('#success-view:not([hidden])', { timeout: 4000 });
   ok(!(await rd.$eval('#retry-bridge', b => b.hidden)) && (await text(rd, '#bridge-status')).includes('앱으로 돌아가지 못했어요'), '등록: 앱 복귀 실패 안내 + [앱으로 돌아가기](D)');
   await regShot(rd, 'D-bridge-fail');
+  ok(await rd.evaluate(() => { window.SyncsignNative = { notifyRegistered() {} }; const u = window.SettopRegNative.playerUrl({ store: '강남점', panel: '카운터 화면', sn: 'X' }); delete window.SyncsignNative; return u === ''; }),
+    '등록: 실제 앱(브리지 있음)에서는 페이지가 송출 화면으로 이동하지 않음(전환은 앱이 함)');
   await rd.click('#retry-bridge');
   ok(await rd.$eval('#retry-bridge', b => b.hidden) && (await text(rd, '#bridge-status')).includes('앱으로 연결 완료를 전달했어요') && await rd.evaluate(() => window.__regCalls) === 1, '등록: 다시 시도 시 완료 신호만 재전송(등록 요청 1회 그대로)');
 
@@ -472,7 +495,7 @@ try {
       head: R('.reg-head'), body: R('.reg-body'), foot: R('.reg-foot'), msg: R('#reg-message'), store: R('.panel-store'), screen: R('.panel-screen'),
       sTitle: R('.panel-store .panel-title'), sSearch: R('.panel-store .search-row'), cTitle: R('.panel-screen .panel-title'), cSearch: R('.panel-screen .search-row'),
       pickStore: R('.pick-store'), pickScreen: R('.pick-screen'), btn: R('#register-button'), storeSearch: R('#store-search'), screenSearch: R('#screen-search'),
-      storeList: R('#store-list'), screenList: R('#screen-list'), note: R('#screen-note'), row: rows.length ? R(rows[0]) : null,
+      storeList: R('#store-list'), screenList: R('#screen-list'), row: rows.length ? R(rows[0]) : null,
       sim: sim && !sim.hidden ? R(sim) : null, nameSize: rows.length ? parseFloat(getComputedStyle(rows[0]).fontSize) : 0 };
   });
   const inView = (g, x) => x && x.t >= 0 && x.b <= g.H + 0.5 && x.l >= 0 && x.r <= g.W + 0.5;
@@ -491,12 +514,18 @@ try {
     ok(card && lg.sim && idBottom <= lg.sim.t && lg.cls.includes(tier), `${res}: 로그인 화면 잘림 없음, 키패드 위에 입력창 보임(${tier})`);
     await settle();
     const le = await fl(rr, 'login-id'), lp = await fl(rr, 'password'), cardTop = await rr.$eval('#login-view .card', e => e.getBoundingClientRect().top);
-    const ih = tier === 't-compact' ? 42 : 48;
+    const ih = tier === 't-roomy' ? 48 : 43;   /* 세로가 짧은 화면은 2026-12-21 시안(입력창 43px) */
     ok(floated(le) && le.inside && le.ltop >= Math.max(0, cardTop) && atRest(lp) && le.ih === ih && lp.ih === ih && Math.abs(le.iw - lp.iw) < 1 && (ih - 20) / 2 - le.lgap >= 3,
       `${res}: 입력창 ${ih}px, 위로 올라간 라벨이 잘리지 않고 입력 글자와 ${Math.round((ih - 20) / 2 - le.lgap)}px 이상 떨어짐`);
     const lb = await rr.$eval('#login-button', e => e.getBoundingClientRect().toJSON()), gb = await rr.$eval('#google-login', e => e.getBoundingClientRect().toJSON());
-    ok(tier === 't-roomy' ? gb.top >= lb.bottom && Math.abs(gb.width - lb.width) < 1 : Math.abs(gb.top - lb.top) < 1 && gb.left >= lb.right && Math.abs(gb.height - lb.height) < 1,
-      `${res}: Google 로그인 버튼 ${tier === 't-roomy' ? '[로그인] 아래' : '[로그인]과 한 줄'}, 겹침 없음`);
+    ok(tier === 't-roomy' ? gb.top >= lb.bottom && Math.abs(gb.width - lb.width) < 1 : Math.abs(gb.top - lb.top) < 1 && Math.abs(lb.left - gb.right - 8) < .5 && Math.abs(gb.height - lb.height) < 1 && gb.height === 43,
+      `${res}: Google 로그인 버튼 ${tier === 't-roomy' ? '[로그인] 아래' : '[로그인] 왼쪽 한 줄(간격 8px, 높이 43px)'}, 겹침 없음`);
+    if (tier !== 't-roomy') { /* 2026-12-21 짧은 화면 로그인 시안: 카드 855×207, 태그는 안내 문구 아래(로고 옆 태그 숨김) */
+      const lc = await rr.evaluate(() => { const v = s => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, t: b.top, l: b.left, shown: !!(b.width || b.height) }; };
+        return { card: v('#login-view .card'), headTag: v('#login-view .card-head .tag'), under: v('#login-view .tag-under'), desc: v('#login-view .card-desc') }; });
+      ok(Math.round(lc.card.w) === 855 && lc.card.h >= 207 && !lc.headTag.shown && lc.under.shown && lc.under.t >= lc.desc.t + lc.desc.h && Math.abs(lc.under.l - lc.desc.l) < .5,
+        `${res}: 로그인 카드 855px, 「셋탑 등록」 태그는 안내 문구 아래`);
+    }
     if (W === 1920) await shotR(rr, '0-login-keypad');
     await rr.keyboard.type('demo@example.com'); await kpKey(rr, 'enter'); await rr.keyboard.type('demo1234'); await kpKey(rr, 'enter');
     await rr.waitForSelector('#register-view:not([hidden])'); await waitStores(rr);
@@ -527,7 +556,7 @@ try {
     /* 4) 연결 가능한 화면 없음 */
     await searchStore(rr, '역삼'); await pickStore(rr, '역삼점');
     g = await geo(rr);
-    ok(g.note && g.note.b <= g.screenList.t + 0.5 && g.note.r <= g.screen.r && await rr.$eval('#register-button', b => b.disabled) && layoutOk(g), `${res}: 연결 가능한 화면 없음 안내, 연결 버튼 비활성`);
+    ok(Math.abs(g.screenList.t - g.cSearch.b) < 20 && await rr.$eval('#register-button', b => b.disabled) && layoutOk(g), `${res}: 연결 가능한 화면 없음 → 안내 배너 없이 검색창 바로 아래 목록, 연결 버튼 비활성`);
     await shotR(rr, '4-all-linked');
     /* 5) 검색창 포커스 → 키패드 열림: 검색창·결과가 키패드 위, 연결 버튼은 키패드와 겹치지 않음 */
     await rr.$eval('#store-search', e => { e.value = ''; }); await rr.click('#store-search');

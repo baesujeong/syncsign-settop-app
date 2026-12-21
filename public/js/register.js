@@ -15,6 +15,8 @@
   var screens = [], screenState = 'idle', screenError = '';
   var store = null, screen = null;   /* 선택한 매장·화면(각 1개) */
   var treeRequest = 0, screenRequest = 0, registering = false, completed = false;
+  var donePairing = null, leaving = false;   /* 연결을 마친 매장·화면, 송출 화면으로 넘어가는 중인지 */
+  var PLAYER_DELAY = 3;                      /* 목 모드: 완료 화면을 3초 보여 준 뒤 송출 화면으로 */
   /* 셋탑 앱이 쿼리로 넘겨주는 기기 정보 */
   var KEYS = ['settopUniqueId', 'apkVer', 'settopModel', 'volume', 'maxVolume', 'publicIp'];
   var SESSION_KEY = 'syncsign.settop.registration.token';
@@ -144,7 +146,7 @@
     if (storeError) list.appendChild(stateNode('매장 목록을 불러오지 못했어요', storeError, 'retry-stores', '다시 시도', true));
     else if (storeLoading && !stores.length) skeleton(list);
     else if (!stores.length) {
-      if (storeKeyword) list.appendChild(stateNode('‘' + storeKeyword + '’ 검색 결과가 없어요', '검색어를 바꾸거나 지운 뒤 다시 검색해 주세요.', 'clear-store-search', '검색어 지우기'));
+      if (storeKeyword) list.appendChild(stateNode('‘' + storeKeyword + '’ 검색 결과가 없어요', '', 'clear-store-search', '다시 검색'));
       else list.appendChild(stateNode('연결할 매장이 없어요', 'SaaS 매장 관리에서 매장을 먼저 등록해 주세요.'));
     } else {
       for (var i = 0; i < stores.length; i++) {
@@ -174,7 +176,6 @@
     el('screen-count').textContent = screenState === 'ready' ? '화면 ' + screens.length + ' · 연결 가능 ' + free : '';
     el('screen-search').disabled = registering || screenState !== 'ready' || !screens.length;
     el('reload-screens').disabled = registering || !store || screenState === 'loading';
-    el('screen-note').hidden = !(screenState === 'ready' && screens.length && !free);
     toggleClear('screen-search');
     list.innerHTML = '';
     if (screenState === 'idle') { list.appendChild(stateNode('매장을 선택하면 화면 목록이 표시돼요')); return; }
@@ -194,7 +195,7 @@
       row.appendChild(node('span', 'badge ' + (ok ? 'badge-green' : 'badge-gray'), ok ? '연결 가능' : '연결됨'));
       list.appendChild(row); shown++;
     }
-    if (!shown) list.appendChild(stateNode('‘' + keyword + '’와 일치하는 화면이 없어요', '검색어를 바꾸거나 지워 주세요.', 'clear-screen-search', '검색어 지우기'));
+    if (!shown) list.appendChild(stateNode('‘' + keyword + '’와 일치하는 화면이 없어요', '', 'clear-screen-search', '다시 검색'));
   }
 
   function renderFooter() {
@@ -285,9 +286,29 @@
   function notifyApp() {
     var status = el('bridge-status'), result = Native.notifyRegistered();
     el('retry-bridge').hidden = true; status.className = 'bridge-status';
-    if (result === 'ok') status.textContent = '앱으로 연결 완료를 전달했어요. 앱에서 재접속 후 일정을 확인해 주세요.';
+    if (result === 'ok') {
+      status.textContent = '앱으로 연결 완료를 전달했어요. 앱에서 재접속 후 일정을 확인해 주세요.';
+      var url = Native.playerUrl(donePairing);
+      if (url) goToPlayer(url);
+    }
     else if (result === 'fail') { status.textContent = '등록은 완료되었지만 앱으로 돌아가지 못했어요.'; status.className = 'bridge-status is-fail'; el('retry-bridge').hidden = false; }
     else status.textContent = '앱에서 다시 연결하면 등록한 화면의 일정을 받을 수 있어요.';
+  }
+  /* 완료 → 송출 화면(목 모드). 남은 초를 안내하고, 끝나면 화면을 0.5초 동안 검게 덮은 뒤 송출 화면으로 바꾼다.
+     송출 화면은 검은 바탕에서 첫 콘텐츠가 서서히 나타나므로 두 화면이 끊기지 않고 이어진다. 뒤로 가기로 완료 화면에 돌아오지 않게 replace */
+  function goToPlayer(url) {
+    if (leaving) return;
+    leaving = true;
+    var status = el('bridge-status'), left = PLAYER_DELAY;
+    function tick() {
+      if (left > 0) { status.textContent = '앱으로 연결 완료를 전달했어요. ' + left + '초 뒤 콘텐츠 송출을 시작해요.'; left--; window.setTimeout(tick, 1000); return; }
+      var veil = document.createElement('div');
+      veil.className = 'leave-veil'; document.body.appendChild(veil);
+      void veil.offsetWidth;   /* 처음 상태(투명)를 먼저 그려야 전환이 보인다 */
+      veil.className = 'leave-veil on';
+      window.setTimeout(function () { window.location.replace(url); }, 500);
+    }
+    tick();
   }
   function connect() {
     if (registering || completed || !root || !store || !screen) return;
@@ -300,6 +321,7 @@
     call(Api.register, [token(), data], true, function () {
       registering = false; completed = true; saveToken(''); setBusy(false);
       el('done-store').textContent = selectedStore.name; el('done-screen').textContent = selected.name; el('done-device').textContent = device.settopUniqueId;
+      donePairing = { store: selectedStore.name, panel: selected.name, sn: device.settopUniqueId };
       show('success'); notifyApp();
     }, function (text) {
       registering = false; setBusy(false);
@@ -353,7 +375,6 @@
       try { var key = decodeURIComponent(pair.shift()); if (KEYS.indexOf(key) !== -1) device[key] = decodeURIComponent(pair.join('=').replace(/\+/g, ' ')); }
       catch (e) { /* 잘못된 쿼리 조각은 무시 */ }
     }
-    el('device-id').textContent = device.settopUniqueId || '기기 정보 없음';
     /* 기기 정보가 없으면 로그인을 막고 셋탑 앱에서 다시 열도록 안내(A) — API는 호출하지 않는다 */
     if (!device.settopUniqueId || device.settopUniqueId === 'null' || device.settopUniqueId === 'undefined') {
       el('login-button').disabled = true; el('google-login').disabled = true;

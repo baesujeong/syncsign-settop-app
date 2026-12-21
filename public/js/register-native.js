@@ -20,6 +20,14 @@
         return 'ok';
       }
       return 'none';
+    },
+    /* 완료 신호 뒤 송출 화면으로 넘어가는 주소. 목(mock) 모드 전용: 브리지가 없는 브라우저에서 '앱이 송출 화면으로 돌아가는 것'을
+       같은 저장소의 송출 화면(index.html)으로 이동해 흉내 낸다. store·panel·sn은 송출 화면의 목 연결 정보를 방금 연결한 매장·화면으로 맞추는 값.
+       실제 기기(브리지 있음)·실제 모드에서는 빈 문자열 → 페이지는 이동하지 않는다.
+       TODO(NATIVE): 실제 앱은 notifyRegistered를 받은 뒤 송출 화면으로 전환하고, 연결 정보는 서버에서 다시 받는다 */
+    playerUrl: function (done) {
+      if (window.SyncsignNative || !(Api && Api.MOCK) || !done) return '';
+      return 'index.html?from=register&store=' + encodeURIComponent(done.store) + '&panel=' + encodeURIComponent(done.panel) + '&sn=' + encodeURIComponent(done.sn);
     }
   };
 })(window);

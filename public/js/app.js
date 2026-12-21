@@ -25,6 +25,9 @@
     slideTimer: null, menu: null, menuIdle: null, unpairing: false, unpairErr: false,
   };
 
+  /* 등록 페이지에서 연결을 마치고 넘어온 첫 송출: 등록 페이지가 검게 덮으며 끝나므로, 검은 바탕에서 첫 콘텐츠가 서서히 나타나게 한다 */
+  let fadeIn = new URLSearchParams(location.search).get('from') === 'register';
+
   function setMode(m) { S.mode = m; document.body.dataset.mode = m; }
   function stopAll() {
     S.run++;
@@ -68,6 +71,7 @@
     stopAll(); setMode('playing'); S.pairing = p;
     screenEl.innerHTML = playerHtml();
     const slides = [...screenEl.querySelectorAll('.slide')];
+    if (fadeIn) { fadeIn = false; slides[0].classList.remove('on'); void slides[0].offsetWidth; slides[0].classList.add('on'); }
     let i = 0;
     S.slideTimer = setInterval(() => {
       slides[i].classList.remove('on'); i = (i + 1) % slides.length; slides[i].classList.add('on');
