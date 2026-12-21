@@ -1,9 +1,11 @@
-/* 셋탑 앱 화면 — 송출 / 관리 메뉴 / 결과 안내(프로토타입 전용) */
+/* 셋탑 앱 화면 — 송출 / 관리 메뉴 / 결과 안내(프로토타입 전용, 앱 종료) */
 :root{
   --hot-zone:120px;         /* 우측 상단 호버 영역 크기(config.js HOT_ZONE_PX로 덮어씀) */
 }
 html,body{overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#screen{position:fixed;inset:0}
+#screen{position:fixed;inset:0;transition:opacity .5s ease}
+#screen.leaving{opacity:0}   /* 연결 해제 → 검게 덮은 뒤 등록 페이지로 */
+@media (prefers-reduced-motion: reduce){#screen{transition:none}}
 
 /* ─── 우측 상단 호버 영역 + 더보기(⋯) 버튼 — 평소엔 보이지 않고, 영역에 올리면 나타남 ─── */
 #hot{position:fixed;top:0;right:0;width:var(--hot-zone);height:var(--hot-zone);z-index:230}
@@ -62,7 +64,7 @@ body:not([data-mode="playing"]) #hot{display:none}
 .mgr-btn .spinner{margin-right:8px}
 .mgr-btn.danger .spinner{border-color:rgba(201,84,78,.25);border-top-color:var(--red)}
 
-/* ─── 결과 안내(프로토타입 전용) — 실제 기기에서는 연결 해제 시 기존 연결 대기 화면, 앱 종료 시 앱이 닫혀 보이지 않음 ─── */
+/* ─── 결과 안내(프로토타입 전용) — [앱 종료]를 브라우저에서 대신 보여 줌. 실제 기기에서는 앱이 닫혀 보이지 않음 ─── */
 .end{position:absolute;inset:0;background:#000;color:rgba(255,255,255,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;text-align:center;padding:24px}
 .end b{color:#fff;font-size:18px;font-weight:700}
 .end .btn{margin-top:16px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}

@@ -88,14 +88,19 @@ try {
   ok((await mode()) === 'playing', '실패 시 송출 유지');
   await sleep(200); await page.screenshot({ path: path.join(SHOTS, '03-unpair-fail.png') });
 
-  /* 5) 다시 시도 → 해제 → 송출 종료, 앱은 유지 */
+  /* 5) 다시 시도 → 해제 → 송출 종료(검게 덮음) → 등록 페이지 로그인 화면(같은 기기 ID), 검은 막은 걷힘 */
+  const toLogin = async () => {
+    await page.waitForFunction(() => location.pathname.endsWith('/register.html') && document.readyState === 'complete', { timeout: 5000 });
+    await sleep(700);
+    return page.evaluate(() => ({ q: location.search, login: !document.getElementById('login-view').hidden, dark: /enter-dark|lift/.test(document.documentElement.className) }));
+  };
   await page.click('[data-act="unpair"]');
   await waitMode('unpaired');
-  ok(!(await page.$('.player')) && !(await page.$('.mgr')), '연결 해제 후 송출 종료');
-  ok((await page.$eval('.end', e => e.innerText)).includes('셋탑 연결이 해제됐어요'), '연결 해제 결과 안내');
-  await page.screenshot({ path: path.join(SHOTS, '04-unpaired.png') });
-  await page.click('[data-relaunch]'); await waitMode('playing');
-  ok(true, '[다시 연결] → 송출');
+  ok(!(await page.$('.mgr')) && await page.$eval('#screen', e => e.classList.contains('leaving')), '연결 해제 후 송출 종료(화면을 검게 덮음)');
+  const back = await toLogin();
+  ok(back.login && !back.dark && back.q.includes('from=player') && back.q.includes('settopUniqueId=STB-000142'), '연결 해제 → 등록 페이지 로그인 화면(같은 기기 ID)');
+  await page.screenshot({ path: path.join(SHOTS, '04-unpaired-login.png') });
+  await page.goto(URL); await waitMode('playing');
 
   /* 6) 메뉴를 다시 열면 실패 안내는 초기화 */
   await openMenu();
@@ -104,8 +109,9 @@ try {
   /* 7) CMS에서 연결 해제 → 같은 경로(메뉴 열린 상태) */
   await page.evaluate(() => window.SettopApi.simulateRemoteUnpair());
   await waitMode('unpaired');
-  ok(!(await page.$('.mgr')), 'CMS 해제 시 메뉴 닫히고 같은 결과 화면');
-  await page.click('[data-relaunch]'); await waitMode('playing');
+  ok(!(await page.$('.mgr')), 'CMS 해제 시 메뉴 닫힘');
+  ok((await toLogin()).login, 'CMS 해제 → 같은 경로로 등록 페이지 로그인 화면');
+  await page.goto(URL); await waitMode('playing');
 
   /* 8) 앱 종료 — 확인 없이 즉시, 네이티브 브리지 호출 */
   await openMenu(); await page.click('[data-act="exit"]');
@@ -407,34 +413,38 @@ try {
   /* 9) 연결 요청 → 연결 중 잠금(중복 제출 방지) → 완료(매장·화면 표시, 앱 복귀) */
   await searchStore(r1, '강남'); await pickStore(r1, '강남점'); await r1.click('#screen-list .row[data-settop="101"]');
   await countRegister(r1);
+  /* 완료 화면이 한 번이라도 보였는지·완료 신호 횟수를 기록(송출 화면으로 넘어가도 남게 sessionStorage) */
+  await r1.evaluate(() => {
+    const n = window.SettopRegNative, f = n.notifyRegistered, done = document.getElementById('success-view');
+    n.notifyRegistered = function () { sessionStorage.setItem('__notified', String(+(sessionStorage.getItem('__notified') || 0) + 1)); return f.apply(this, arguments); };
+    new MutationObserver(() => { if (!done.hidden) sessionStorage.setItem('__doneShown', '1'); }).observe(done, { attributes: true });
+  });
   await r1.click('#register-button'); await r1.click('#register-button'); await sleep(150);
   const locked = await r1.evaluate(() => ['register-button', 'store-search', 'screen-search', 'reload-stores', 'reload-screens', 'logout'].every(id => document.getElementById(id).disabled)
     && document.getElementById('register-button').textContent === '연결 중…' && !!document.querySelector('#register-button .spinner') && window.__regCalls === 1);
   ok(locked, '등록: 연결 중 로딩·선택 잠금·중복 제출 방지(요청 1회)');
   await regShot(r1, '06-connecting');
-  await r1.waitForSelector('#success-view:not([hidden])', { timeout: 4000 });
-  ok(await text(r1, '#done-store') === '강남점' && await text(r1, '#done-screen') === '카운터 화면' && await text(r1, '#done-device') === 'DEMO-SETTOP-01'
-    && (await text(r1, '#bridge-status')).includes('앱으로 연결 완료를 전달했어요') && await r1.$eval('#retry-bridge', b => b.hidden), '등록: 완료 화면에 매장·화면 표시 + 앱 복귀 신호');
-  await regShot(r1, '07-done');
-  /* 완료 → 송출 화면(목 모드): 남은 초 안내 → 검게 덮은 뒤 index.html → 방금 연결한 매장·화면으로 송출 */
-  const countdown = await text(r1, '#bridge-status');
-  await r1.waitForFunction(() => window.__settop && window.__settop.mode === 'playing', { timeout: 8000 });
-  const played = await r1.evaluate(() => { const p = window.__settop.pairing; return { path: location.pathname, store: p.store.name, panel: p.panel.name, sn: p.stb.sn }; });
-  ok(/[1-3]초 뒤 콘텐츠 송출을 시작해요/.test(countdown) && played.path.endsWith('/index.html') && played.store === '강남점' && played.panel === '카운터 화면' && played.sn === 'DEMO-SETTOP-01',
-    '등록 완료 → 3초 뒤 송출 화면으로 전환, 관리 메뉴 연결 정보는 방금 연결한 매장·화면');
-  await sleep(900); await regShot(r1, '08-player');
+  /* 연결 완료 → 완료 화면 없이 화면을 검게 덮고 바로 송출 화면(목 모드: index.html) → 방금 연결한 매장·화면으로 송출 */
+  await r1.waitForFunction(() => window.__settop && window.__settop.mode === 'playing', { timeout: 6000 });
+  const played = await r1.evaluate(() => { const p = window.__settop.pairing; return { path: location.pathname, store: p.store.name, panel: p.panel.name, sn: p.stb.sn,
+    doneShown: sessionStorage.getItem('__doneShown') === '1', notified: +sessionStorage.getItem('__notified') }; });
+  ok(!played.doneShown && played.notified === 1 && played.path.endsWith('/index.html') && played.store === '강남점' && played.panel === '카운터 화면' && played.sn === 'DEMO-SETTOP-01',
+    '등록: 연결 완료 → 완료 화면 없이 바로 송출 화면(완료 신호 1회, 관리 메뉴 연결 정보는 방금 연결한 매장·화면)');
+  await sleep(900); await regShot(r1, '07-player');
 
   /* 10) 앱 복귀 실패(D) → [앱으로 돌아가기]는 완료 신호만 다시 보냄(등록 API 재호출 없음) */
   const rd = await regPage('?settopUniqueId=DEMO-SETTOP-01&bridge=fail');
   await regLogin(rd); await searchStore(rd, '강남'); await pickStore(rd, '강남점'); await rd.click('#screen-list .row[data-settop="101"]');
   await countRegister(rd);
   await rd.click('#register-button'); await rd.waitForSelector('#success-view:not([hidden])', { timeout: 4000 });
-  ok(!(await rd.$eval('#retry-bridge', b => b.hidden)) && (await text(rd, '#bridge-status')).includes('앱으로 돌아가지 못했어요'), '등록: 앱 복귀 실패 안내 + [앱으로 돌아가기](D)');
+  ok(!(await rd.$eval('#retry-bridge', b => b.hidden)) && (await text(rd, '#bridge-status')).includes('앱으로 돌아가지 못했어요') && await text(rd, '#done-screen') === '카운터 화면',
+    '등록: 앱 복귀 실패 때만 완료 화면 + 안내 + [앱으로 돌아가기](D)');
   await regShot(rd, 'D-bridge-fail');
   ok(await rd.evaluate(() => { window.SyncsignNative = { notifyRegistered() {} }; const u = window.SettopRegNative.playerUrl({ store: '강남점', panel: '카운터 화면', sn: 'X' }); delete window.SyncsignNative; return u === ''; }),
     '등록: 실제 앱(브리지 있음)에서는 페이지가 송출 화면으로 이동하지 않음(전환은 앱이 함)');
   await rd.click('#retry-bridge');
-  ok(await rd.$eval('#retry-bridge', b => b.hidden) && (await text(rd, '#bridge-status')).includes('앱으로 연결 완료를 전달했어요') && await rd.evaluate(() => window.__regCalls) === 1, '등록: 다시 시도 시 완료 신호만 재전송(등록 요청 1회 그대로)');
+  ok(await rd.evaluate(() => document.getElementById('retry-bridge').hidden && !!document.querySelector('.leave-veil') && window.__regCalls === 1),
+    '등록: [앱으로 돌아가기] → 완료 신호만 재전송(등록 요청 1회 그대로) → 송출 화면으로');
 
   /* 연결 요청 실패 — 응답 없음 / 거절 → 안내 + 화면 목록 다시 불러옴, 화면 다시 선택해야 연결 가능 */
   const rt = await regPage('?settopUniqueId=DEMO-SETTOP-01&connect=timeout');
@@ -444,8 +454,20 @@ try {
     && await text(rt, '#picked-screen') === '선택 안 함' && await rt.$eval('#register-button', b => b.disabled && b.textContent === '셋탑 연결') && (await screenRows(rt)).length === 2, '등록: 연결 응답 없음 → 안내·화면 목록 새로 불러옴·다시 선택');
   await regShot(rt, 'E-connect-fail');
   await rt.click('#screen-list .row[data-settop="101"]'); await rt.click('#register-button');
-  await rt.waitForSelector('#success-view:not([hidden])', { timeout: 4000 });
-  ok(true, '등록: 다시 선택 후 연결 성공');
+  await rt.waitForFunction(() => location.pathname.endsWith('/index.html') || !!document.querySelector('.leave-veil'), { timeout: 4000 });
+  ok(true, '등록: 다시 선택 후 연결 성공 → 송출 화면으로');
+  /* 실제 앱(브리지 있음): 완료 신호 뒤 화면을 검게 덮고 앱의 전환을 기다림. 5초가 지나도 페이지가 보이면 완료 화면으로 안내 */
+  const rn = await (async () => { const ctx = await browser.createBrowserContext(); const r = await ctx.newPage(); await r.setViewport({ width: 1280, height: 720 });
+    r.on('pageerror', e => errors.push('[register native] ' + e.message));
+    await r.evaluateOnNewDocument(() => { window.SyncsignNative = { notifyRegistered() { window.__nativeCalls = (window.__nativeCalls || 0) + 1; } }; });
+    await r.goto(REG + '?settopUniqueId=DEMO-SETTOP-01'); await r.evaluate(() => document.fonts.ready); return r; })();
+  await regLogin(rn); await searchStore(rn, '강남'); await pickStore(rn, '강남점'); await rn.click('#screen-list .row[data-settop="101"]'); await rn.click('#register-button');
+  await rn.waitForSelector('.leave-veil.on', { timeout: 4000 });
+  const waiting = await rn.evaluate(() => ({ done: !document.getElementById('success-view').hidden, calls: window.__nativeCalls, path: location.pathname }));
+  await rn.waitForSelector('#success-view:not([hidden])', { timeout: 7000 });
+  const fallback = await rn.evaluate(() => ({ veil: !!document.querySelector('.leave-veil'), path: location.pathname, status: document.getElementById('bridge-status').textContent }));
+  ok(!waiting.done && waiting.calls === 1 && fallback.path.endsWith('/register.html') && !fallback.veil && fallback.status.includes('앱으로 연결 완료를 전달했어요'),
+    '등록: 실제 앱은 완료 신호 1회 후 앱 전환을 기다림, 5초 넘게 남아 있으면 완료 화면으로 안내');
   const rj = await regPage('?settopUniqueId=DEMO-SETTOP-01&connect=reject');
   await regLogin(rj); await searchStore(rj, '강남'); await pickStore(rj, '강남점'); await rj.click('#screen-list .row[data-settop="101"]');
   await rj.click('#register-button'); await rj.waitForFunction(() => !document.querySelector('#reg-message').hidden, { timeout: 4000 });
@@ -506,7 +528,7 @@ try {
     && g.pickStore.r <= g.pickScreen.l + 0.5 && g.pickScreen.r <= g.btn.l + 0.5;
   for (const [W, H, tier] of [[1920, 540, 't-wide'], [1920, 360, 't-compact'], [1280, 720, 't-roomy']]) {
     const res = `${W}×${H}`, sp = SPEC[tier], shotR = (r, n) => r.screenshot({ path: path.join(SHOTS, `reg-${W}x${H}-${n}.png`) });
-    const rr = await (async () => { const ctx = await browser.createBrowserContext(); const r = await ctx.newPage(); await r.setViewport({ width: W, height: H }); r.on('pageerror', e => errors.push(`[register ${res}] ` + e.message)); await r.goto(REG + '?settopUniqueId=DEMO-SETTOP-01'); await r.evaluate(() => document.fonts.ready); return r; })();
+    const rr = await (async () => { const ctx = await browser.createBrowserContext(); const r = await ctx.newPage(); await r.setViewport({ width: W, height: H }); r.on('pageerror', e => errors.push(`[register ${res}] ` + e.message)); await r.goto(REG + '?settopUniqueId=DEMO-SETTOP-01&bridge=fail'); /* 끝에서 앱 복귀 실패 → 완료 화면 크기 확인 */ await r.evaluate(() => document.fonts.ready); return r; })();
     /* 로그인 카드: 화면 안에 들어오고, 키패드가 열려도 입력창이 키패드 위에 보임 */
     const card = await rr.$eval('#login-view .card', e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; });
     await rr.click('#login-id'); const lg = await geo(rr);
@@ -583,12 +605,12 @@ try {
     await rr.click('#screen-list .row[data-settop]:not([disabled])');
     g = await geo(rr);
     ok(!g.sim && await rr.$eval('#screen-search', e => e.value) === '1' && await text(rr, '#picked-screen') === '푸드코트 메뉴보드 01' && layoutOk(g), `${res}: 화면 선택 → 키패드 닫힘, 검색어·선택 유지`);
-    /* 7) 하단 연결 버튼 노출 → 연결 → 완료 화면도 잘림 없음 */
+    /* 7) 하단 연결 버튼 노출 → 연결 → (앱 복귀 실패 시) 완료 화면도 잘림 없음 */
     ok(inView(g, g.btn) && Math.round(g.foot.b) === H && !(await rr.$eval('#register-button', b => b.disabled)) && g.nameSize >= 16, `${res}: 하단 연결 버튼 보임·활성(화면명 ${g.nameSize}px)`);
     await shotR(rr, '7-ready');
     await rr.click('#register-button'); await rr.waitForSelector('#success-view:not([hidden])', { timeout: 4000 });
     const done = await rr.$eval('#success-view .card', e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth; });
-    ok(done && await text(rr, '#done-screen') === '푸드코트 메뉴보드 01', `${res}: 완료 화면 잘림 없음`);
+    ok(done && await text(rr, '#done-screen') === '푸드코트 메뉴보드 01' && !(await rr.$eval('#retry-bridge', b => b.hidden)), `${res}: 앱 복귀 실패 때의 완료 화면 잘림 없음`);
     await shotR(rr, '8-done');
   }
 

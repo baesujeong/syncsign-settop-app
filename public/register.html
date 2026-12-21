@@ -6,6 +6,8 @@
 <title>SyncSign · 셋탑 등록</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/register.css">
+<!-- 송출 화면에서 연결 해제로 넘어온 경우(?from=player): 첫 그림부터 검게 덮어 두고 register.js가 0.5초에 걸쳐 걷어 낸다 -->
+<script>if (/[?&]from=player(&|$)/.test(window.location.search)) document.documentElement.className += ' enter-dark';</script>
 <!-- 셋탑 등록(화면 연결) 페이지 — 셋탑 앱이 기기 정보를 쿼리(?settopUniqueId=…)로 넘겨 이 페이지를 연다.
      흐름: 로그인 → 매장·화면 선택(한 화면) → 연결 완료. 기준 해상도 1280×720, 마우스 + 앱 가상 키패드 조작.
      기존 기능·예외는 SB_SetTop_20261217(flow.pdf) 기준. npm start 시 env.js로 공개 설정 주입, 파일로 직접 열면 목(mock) 모드. -->

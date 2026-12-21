@@ -16,7 +16,7 @@
   var store = null, screen = null;   /* 선택한 매장·화면(각 1개) */
   var treeRequest = 0, screenRequest = 0, registering = false, completed = false;
   var donePairing = null, leaving = false;   /* 연결을 마친 매장·화면, 송출 화면으로 넘어가는 중인지 */
-  var PLAYER_DELAY = 3;                      /* 목 모드: 완료 화면을 3초 보여 준 뒤 송출 화면으로 */
+  var APP_WAIT_MS = 5000;                    /* 실제 앱: 완료 신호 뒤 이만큼 지나도 이 페이지가 보이면 완료 화면으로 안내 */
   /* 셋탑 앱이 쿼리로 넘겨주는 기기 정보 */
   var KEYS = ['settopUniqueId', 'apkVer', 'settopModel', 'volume', 'maxVolume', 'publicIp'];
   var SESSION_KEY = 'syncsign.settop.registration.token';
@@ -282,33 +282,33 @@
   }
 
   /* ═══════════ 연결 · 완료 ═══════════ */
-  /* 등록 완료 → 앱에 완료 신호. 실패해도 등록은 끝난 상태이므로 [앱으로 돌아가기]는 신호만 다시 보낸다(등록 API 재호출 없음) */
+  /* 등록 완료 → 앱에 완료 신호 → 완료 화면 없이 바로 송출 화면으로(2026-12-21 요청).
+     완료 화면(#success-view)은 신호를 보내지 못했을 때(fail)와 앱 연동이 없을 때(none)만 보여 준다.
+     실패해도 등록은 끝난 상태이므로 [앱으로 돌아가기]는 신호만 다시 보낸다(등록 API 재호출 없음) */
   function notifyApp() {
     var status = el('bridge-status'), result = Native.notifyRegistered();
     el('retry-bridge').hidden = true; status.className = 'bridge-status';
     if (result === 'ok') {
       status.textContent = '앱으로 연결 완료를 전달했어요. 앱에서 재접속 후 일정을 확인해 주세요.';
-      var url = Native.playerUrl(donePairing);
-      if (url) goToPlayer(url);
+      goToPlayer(Native.playerUrl(donePairing)); return;
     }
-    else if (result === 'fail') { status.textContent = '등록은 완료되었지만 앱으로 돌아가지 못했어요.'; status.className = 'bridge-status is-fail'; el('retry-bridge').hidden = false; }
+    if (result === 'fail') { status.textContent = '등록은 완료되었지만 앱으로 돌아가지 못했어요.'; status.className = 'bridge-status is-fail'; el('retry-bridge').hidden = false; }
     else status.textContent = '앱에서 다시 연결하면 등록한 화면의 일정을 받을 수 있어요.';
+    showDone();
   }
-  /* 완료 → 송출 화면(목 모드). 남은 초를 안내하고, 끝나면 화면을 0.5초 동안 검게 덮은 뒤 송출 화면으로 바꾼다.
-     송출 화면은 검은 바탕에서 첫 콘텐츠가 서서히 나타나므로 두 화면이 끊기지 않고 이어진다. 뒤로 가기로 완료 화면에 돌아오지 않게 replace */
+  function showDone() { setBusy(false); show('success'); }
+  /* 송출 화면으로: 화면을 0.5초 동안 검게 덮는다. 목 모드(url 있음)는 이어서 송출 화면(index.html)으로 바꾼다(뒤로 가기로 돌아오지 않게 replace).
+     송출 화면은 검은 바탕에서 첫 콘텐츠가 서서히 나타나므로 두 화면이 끊기지 않고 이어진다.
+     실제 앱(url 없음)은 완료 신호를 받은 앱이 송출 화면으로 바꾼다(TODO(NATIVE)). APP_WAIT_MS가 지나도 이 페이지가 보이면 검은 막을 걷고 완료 화면으로 안내 */
   function goToPlayer(url) {
     if (leaving) return;
     leaving = true;
-    var status = el('bridge-status'), left = PLAYER_DELAY;
-    function tick() {
-      if (left > 0) { status.textContent = '앱으로 연결 완료를 전달했어요. ' + left + '초 뒤 콘텐츠 송출을 시작해요.'; left--; window.setTimeout(tick, 1000); return; }
-      var veil = document.createElement('div');
-      veil.className = 'leave-veil'; document.body.appendChild(veil);
-      void veil.offsetWidth;   /* 처음 상태(투명)를 먼저 그려야 전환이 보인다 */
-      veil.className = 'leave-veil on';
-      window.setTimeout(function () { window.location.replace(url); }, 500);
-    }
-    tick();
+    var veil = document.createElement('div');
+    veil.className = 'leave-veil'; document.body.appendChild(veil);
+    void veil.offsetWidth;   /* 처음 상태(투명)를 먼저 그려야 전환이 보인다 */
+    veil.className = 'leave-veil on';
+    if (url) window.setTimeout(function () { window.location.replace(url); }, 500);
+    else window.setTimeout(function () { leaving = false; document.body.removeChild(veil); showDone(); }, APP_WAIT_MS);
   }
   function connect() {
     if (registering || completed || !root || !store || !screen) return;
@@ -319,10 +319,10 @@
     /* 응답을 기다리는 동안 선택·검색·중복 제출을 막는다(07) */
     registering = true; regMessage(''); Keypad.close(); setBusy(true);
     call(Api.register, [token(), data], true, function () {
-      registering = false; completed = true; saveToken(''); setBusy(false);
+      registering = false; completed = true; saveToken('');   /* 송출 화면으로 넘어가는 동안 [셋탑 연결]은 「연결 중…」 그대로 */
       el('done-store').textContent = selectedStore.name; el('done-screen').textContent = selected.name; el('done-device').textContent = device.settopUniqueId;
       donePairing = { store: selectedStore.name, panel: selected.name, sn: device.settopUniqueId };
-      show('success'); notifyApp();
+      notifyApp();
     }, function (text) {
       registering = false; setBusy(false);
       /* 응답이 없었어도 서버에서는 연결됐을 수 있다 → 화면 목록을 새로 불러온 뒤에만 다시 연결할 수 있게 한다(기존 정책).
@@ -464,6 +464,16 @@
     el('retry-bridge').onclick = notifyApp;
 
     if (token()) { resetSelection(); show('register'); renderScreens(); renderFooter(); loadStores(0); }
+    liftVeil();
+  }
+  /* 송출 화면에서 연결 해제로 넘어왔으면(register.html 머리에서 붙인 enter-dark) 검은 막을 0.5초에 걸쳐 걷어 낸다 */
+  function liftVeil() {
+    var html = document.documentElement;
+    if (!/(^|\s)enter-dark(\s|$)/.test(html.className)) return;
+    window.setTimeout(function () {
+      html.className += ' lift';
+      window.setTimeout(function () { html.className = html.className.replace(/(^|\s)(enter-dark|lift)(?=\s|$)/g, ''); }, 520);
+    }, 50);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

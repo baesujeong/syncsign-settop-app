@@ -2,9 +2,9 @@
    앱 실행 → 연결된 화면의 콘텐츠 송출
    송출 중 우측 상단 호버 → ⋯ 버튼 → 클릭 → 관리 메뉴(연결 상태 · 매장 · 화면)
      ├ 앱 종료 → 네이티브 종료(연결 정보 유지)
-     └ 셋탑 연결 해제 → (확인창 없이) 서버 해제 → 송출 종료 → 연결 대기(앱 유지)
+     └ 셋탑 연결 해제 → (확인창 없이) 서버 해제 → 송출 종료 → 셋탑 등록 페이지 로그인 화면(앱 유지)
    CMS에서 연결 해제(detachStb)도 같은 applyUnpaired() 경로.
-   연결 대기 화면은 기존 셋탑 앱의 화면을 그대로 쓰므로 이 프로토타입에는 없다(해제 후에는 결과 안내 화면만 표시). */
+   연결 해제 후에는 다시 연결할 수 있게 등록 페이지(register.html)의 로그인 화면으로 돌아간다(2026-12-21 요청). */
 (() => {
   'use strict';
   const C = window.SETTOP_CONFIG, Api = window.SettopApi, Native = window.SettopNative;
@@ -78,7 +78,7 @@
     }, C.SLIDE_MS);
   }
 
-  /* 결과 안내 화면(프로토타입 전용) — 실제 앱에서는 연결 해제 시 기존 연결 대기 화면, 앱 종료 시 앱이 닫힌다 */
+  /* 결과 안내 화면(프로토타입 전용) — 브라우저에서 [앱 종료]를 대신한다. 실제 앱에서는 앱이 닫힌다 */
   function showEnd(mode, title, sub, actionLabel) {
     stopAll(); setMode(mode); S.pairing = null;
     screenEl.innerHTML = `<section class="end" aria-label="${esc(title)}"><b>${esc(title)}</b><span>${esc(sub)}</span><button class="btn" data-relaunch>${esc(actionLabel)}</button></section>`;
@@ -86,10 +86,15 @@
   }
 
   /* 연결 해제 공통 처리 — 앱(관리 메뉴)·CMS(detachStb) 어느 쪽에서 해제돼도 동일하게:
-     연결 정보 비움 → 송출 종료 → 연결 대기. 앱은 종료하지 않는다.
-     TODO(NATIVE): 기존 앱의 연결 대기 화면으로 전환 */
+     연결 정보 비움 → 송출 종료 → 등록 페이지 로그인 화면. 앱은 종료하지 않는다.
+     송출 화면을 0.5초 동안 검게 덮은 뒤 이동하고, 등록 페이지는 검은 화면에서 서서히 나타난다(등록 완료 → 송출 전환을 거꾸로).
+     기기 ID(stb.sn)를 settopUniqueId로 넘겨 등록 페이지가 같은 기기로 시작한다.
+     TODO(NATIVE): 실제 앱은 연결 해제 후 기기 정보 쿼리(settopUniqueId·apkVer·settopModel 등)를 붙여 등록 페이지를 연다 */
   function applyUnpaired() {
-    showEnd('unpaired', '셋탑 연결이 해제됐어요', '실제 앱에서는 기존 연결 대기 화면으로 이동해요.', '다시 연결');
+    const sn = S.pairing && S.pairing.stb && S.pairing.stb.sn;
+    stopAll(); setMode('unpaired'); S.pairing = null;
+    screenEl.classList.add('leaving');
+    setTimeout(() => location.replace('register.html?from=player' + (sn ? '&settopUniqueId=' + encodeURIComponent(sn) : '')), 500);
   }
   Api.onRemoteUnpair(() => { if (S.mode === 'playing') applyUnpaired(); });
 

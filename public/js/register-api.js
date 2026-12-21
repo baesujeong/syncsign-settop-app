@@ -30,8 +30,11 @@
        &bridge=none              → 앱 연동이 없는 일반 브라우저 안내
        &google=fail              → Google 로그인 실패
        &google=cancel            → Google 로그인 취소(사용자가 계정 선택을 닫음) */
-  if (MOCK && !window.location.search) {
-    window.location.replace(window.location.href.split('#')[0] + '?settopUniqueId=DEMO-SETTOP-01');
+  /* 목 모드에서 기기 ID 쿼리가 아예 없으면(파일로 직접 열기 · 송출 화면에서 기기 ID 없이 넘어옴) 데모 기기 ID를 붙인다.
+     ?settopUniqueId= 처럼 값만 비어 있으면 그대로 둔다(기기 정보 누락 상태 확인용) */
+  if (MOCK && !/[?&]settopUniqueId=/.test(window.location.search)) {
+    var here = window.location.href.split('#')[0];
+    window.location.replace(here + (window.location.search ? '&' : '?') + 'settopUniqueId=DEMO-SETTOP-01');
   }
   function query(name) {
     var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
